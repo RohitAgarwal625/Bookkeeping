@@ -438,10 +438,6 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
                                 const [date, time] = formatLedgerTimestamp(transaction.timestamp).split(" ");
                                 return time ? <>{date}<span style={{ marginLeft: "8px" }}>{time}</span></> : date;
                               })()}
-                              {/* Paid/received with the app's Pay button (same wording as the Home bell); Auto Sync rows stay as they are */}
-                              {/^(Paid via app to |Received via app from )/.test(transaction.description) && (
-                                <> · via <span style={{ fontWeight: 700 }}>Bookkeeping.pi</span></>
-                              )}
                             </p>
                             <button
                               type="button"
@@ -452,6 +448,13 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
                           </div>
+                          {/* Paid/received with the app's Pay button (same wording as the Home bell): on its own line below the date/time.
+                              "via app" is the wording saved before the "via dApp" rename. Auto Sync rows stay as they are. */}
+                          {/^(Paid via (app|dApp) to |Received via (app|dApp) from )/.test(transaction.description) && (
+                            <p className="text-xs text-gray-400 dark:text-muted-foreground mt-1">
+                              <span style={{ fontWeight: 700 }}>Bookkeeping.pi</span>
+                            </p>
+                          )}
                         </div>
 
                         {/* Transaction Amount — fixed right side, never shrinks */}
