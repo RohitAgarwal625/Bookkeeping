@@ -55,12 +55,12 @@ export function BottomNav({ activeTab, onNavigate, pulseContacts = false }: Bott
               key={delay}
               aria-hidden="true"
               className="absolute rounded-full pointer-events-none"
-              style={{ width: "36px", height: "36px", background: "rgba(138,83,43,0.35)", animation: "nav-contact-ripple 1.2s ease-out 3", animationDelay: `${delay}s`, opacity: 0 }}
+              style={{ width: "36px", height: "36px", background: "rgba(138,83,43,0.35)", animation: "nav-contact-ripple 1.2s ease-out infinite", animationDelay: `${delay}s`, opacity: 0 }}
             />
           ))}
           <Icon
             className={`w-5 h-5 ${pulse ? "text-[#592C16] dark:text-[#C08552]" : isActive ? "text-black dark:text-white" : "text-gray-400 dark:text-muted-foreground"}`}
-            style={pulse ? { animation: "nav-contact-wiggle 0.6s ease-in-out 4" } : undefined}
+            style={pulse ? { animation: "nav-contact-wiggle 0.6s ease-in-out infinite" } : undefined}
           />
         </span>
         <span className={`text-xs ${isActive ? "text-black dark:text-white font-medium" : "text-gray-400 dark:text-muted-foreground"}`}>

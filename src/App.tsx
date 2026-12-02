@@ -121,13 +121,9 @@ function AppContent() {
   const [addContactWallet, setAddContactWallet] = useState<string>("");
   // Add Contact opened from Dashboard History ("Add to contact"): go back there when done, not to Pay.
   const [addContactFromHistory, setAddContactFromHistory] = useState(false);
-  // Ripple/wiggle on the Contacts tab right after a contact was saved from History.
+  // Ripple/wiggle on the Contacts tab right after a contact was saved from History;
+  // it keeps going until the user taps the Contacts tab (handleNavigate("contacts")).
   const [pulseContactsNav, setPulseContactsNav] = useState(false);
-  useEffect(() => {
-    if (!pulseContactsNav) return;
-    const t = setTimeout(() => setPulseContactsNav(false), 3600);
-    return () => clearTimeout(t);
-  }, [pulseContactsNav]);
   const [pendingNewTransactions, setPendingNewTransactions] = useState<Record<string, Transaction[]>>({});
 
   // Query premium status on mount and when auth changes
@@ -363,6 +359,7 @@ function AppContent() {
     if (screen === "premium") {
       return;
     }
+    if (screen === "contacts") setPulseContactsNav(false);
     setShowPayModal(false);
     const validScreens: Screen[] = [
       "home", "dashboard", "addCustomer", "customerLedger",
