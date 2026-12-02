@@ -474,13 +474,6 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
                 <span className="text-gray-900 dark:text-foreground font-semibold text-sm">{paidRecipientName || recipientName || pioneerQuery || "Pioneer Contact"}</span>
               </div>
 
-              {paidTxHash && (
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-400 dark:text-muted-foreground text-sm">Transaction</span>
-                  <span className="text-gray-900 dark:text-foreground font-semibold text-sm font-mono">{paidTxHash}</span>
-                </div>
-              )}
-
               <div className="flex items-center justify-between">
                 <span className="text-gray-400 dark:text-muted-foreground text-sm">Status</span>
                 {isConfirmed ? (
