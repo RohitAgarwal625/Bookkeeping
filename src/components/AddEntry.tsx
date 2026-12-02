@@ -48,7 +48,8 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
   const [customerQuery, setCustomerQuery] = useState("");
   const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState(false);
   const [amount, setAmount] = useState("");
-  const [transactionType, setTransactionType] = useState<"credit" | "debit">("credit");
+  // Neither Debit nor Credit is selected until the user (or Transaction ID verification) picks one.
+  const [transactionType, setTransactionType] = useState<"credit" | "debit" | null>(null);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [txHash, setTxHash] = useState("");
@@ -214,6 +215,10 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
       toast.error("Please select a Pioneer");
       return;
     }
+    if (!transactionType) {
+      toast.error("Please select Debit or Credit");
+      return;
+    }
     if (!txHash.trim()) {
       toast.error("Please enter the transaction hash");
       return;
@@ -302,7 +307,7 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
     setTime("");
     setTxHash("");
     setNote("");
-    setTransactionType("credit");
+    setTransactionType(null);
 
     // In a real app, this would save to blockchain/database
     // Navigate back after success overlay is dismissed
@@ -468,7 +473,7 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
                   // Auto-filled fields come only from verification: clear them when the ID changes.
                   setAmount("");
                   setNote("");
-                  setTransactionType("credit");
+                  setTransactionType(null);
                   setDate("");
                   setTime("");
                 }}
