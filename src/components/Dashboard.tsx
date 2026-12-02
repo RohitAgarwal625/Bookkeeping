@@ -90,6 +90,8 @@ export function Dashboard({
   }, [bellSeenKey]);
   const [alertSize, setAlertSize] = useState({ w: 390, h: 180 });
   const alertRef = useRef<HTMLDivElement>(null);
+  // The Debit/Credit card: the balance pop-up covers it exactly while the logo is pressed.
+  const balanceCardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!showBell) return;
@@ -217,8 +219,7 @@ export function Dashboard({
           </button>
           <BalancePressLogo
             walletAddress={isGuest ? "" : userWalletAddress}
-            ownerLabel="Your wallet"
-            noAddressText={isGuest ? "Connect Pi Wallet" : "Add your Pi wallet address in Settings → Profile"}
+            getAnchorRect={() => balanceCardRef.current?.firstElementChild?.getBoundingClientRect() ?? null}
           />
         </div>
       </header>
@@ -291,15 +292,17 @@ export function Dashboard({
       {/* Scrollable Content */}
       <div className="flex-1 overflow-y-auto px-6 py-6" style={{ paddingBottom: "111px" }}>
         {/* Balance Card — contains Add Pioneer & Add Transaction buttons */}
-        <BalanceCard
-          piBalance={piBalance}
-          totalDebit={totalDebit}
-          totalCredit={totalCredit}
-          onAddCustomer={(cat) => onNavigateToAddCustomer(cat)}
-          onAddEntry={onNavigateToAddEntry}
-          onAutoEntry={onNavigateToAutoEntry}
-          isGuest={isGuest}
-        />
+        <div ref={balanceCardRef}>
+          <BalanceCard
+            piBalance={piBalance}
+            totalDebit={totalDebit}
+            totalCredit={totalCredit}
+            onAddCustomer={(cat) => onNavigateToAddCustomer(cat)}
+            onAddEntry={onNavigateToAddEntry}
+            onAutoEntry={onNavigateToAutoEntry}
+            isGuest={isGuest}
+          />
+        </div>
 
         {/* Recent Entries */}
         <div>

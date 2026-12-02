@@ -296,7 +296,7 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
           <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
         </button>
         <h2 className="text-gray-900 dark:text-foreground font-bold flex-1 text-center">{customerName}</h2>
-        <BalancePressLogo walletAddress={contactWalletAddress} ownerLabel={customerName} noAddressText="No wallet address" />
+        <BalancePressLogo walletAddress={contactWalletAddress} />
       </header>
 
       {/* Scrollable Content */}
