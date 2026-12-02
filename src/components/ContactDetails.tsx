@@ -206,12 +206,16 @@ export function ContactDetails({
                     : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.375 }}
                 >
                   {isDisplayWalletExpanded && displayWallet.length > 10 ? (
-                    // Full address in two equal lines (28 + 28 for a 56-character key).
-                    <>
-                      {displayWallet.slice(0, Math.ceil(displayWallet.length / 2))}
-                      <br />
-                      {displayWallet.slice(Math.ceil(displayWallet.length / 2))}
-                    </>
+                    // Full address in two equal lines (28 + 28 for a 56-character key) that end before
+                    // the pencil/eye buttons' column: that width (28px buttons, 8px gap, plus 8px) stays
+                    // empty on the right, and the font shrinks just enough for a half to fit on one line.
+                    <span style={{ display: "block", marginRight: canEditWallet ? "72px" : "36px", containerType: "inline-size" }}>
+                      <span style={{ display: "block", whiteSpace: "nowrap", fontSize: "min(1rem, calc(100cqw / 17))" }}>
+                        {displayWallet.slice(0, Math.ceil(displayWallet.length / 2))}
+                        <br />
+                        {displayWallet.slice(Math.ceil(displayWallet.length / 2))}
+                      </span>
+                    </span>
                   ) : isDisplayWalletExpanded || displayWallet.length <= 10
                     ? displayWallet
                     : `${displayWallet.slice(0, 5)}.....${displayWallet.slice(-5)}`}
