@@ -359,9 +359,10 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
           ) : added === 0 && (
             <button
               onClick={() => setStep("dateRange")}
-              className="w-full py-3 rounded-2xl font-semibold text-sm text-gray-600 dark:text-muted-foreground bg-gray-100 dark:bg-secondary hover:bg-gray-200 transition-colors flex items-center justify-center gap-2"
+              // No transactions in the dates: same size as Open Ledger (same gray style).
+              className={`w-full rounded-2xl text-gray-600 dark:text-muted-foreground bg-gray-100 dark:bg-secondary hover:bg-gray-200 transition-colors flex items-center justify-center gap-2 ${count === 0 ? "py-4 font-bold text-base" : "py-3 font-semibold text-sm"}`}
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className={count === 0 ? "w-5 h-5" : "w-4 h-4"} />
               Adjust Date Range
             </button>
           )}
