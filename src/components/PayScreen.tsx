@@ -34,6 +34,8 @@ type LiveStatus = "pending" | "confirmed" | "failed" | "expired";
 
 const POLL_MS = 8000;
 const POLL_LIMIT_MS = WALLET_POLL_LIMIT_MS;
+/** After the Pi Wallet "opened": show the Done screen anyway if the app never went to the background. */
+const RETURN_FALLBACK_MS = 5000;
 
 const GRADIENT = "linear-gradient(to right, #592C16, #8A532B)";
 // Done screen badge while the payment is still being checked: terracotta.
@@ -194,7 +196,37 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
     setPayNotice({ contact, intent, amountText });
   };
 
-  /** OK on the notice: show the Done screen (live status, Pending at first) and open the Pi Wallet. */
+  /**
+   * Resolves once the user is back in the app after the Pi Wallet opened: the page went hidden
+   * and is visible again. If it never goes hidden within a few seconds (the wallet didn't take
+   * over the screen), resolves anyway so the user isn't left without the Done screen.
+   */
+  const waitForReturnFromWallet = () =>
+    new Promise<void>((resolve) => {
+      let wentHidden = document.visibilityState === "hidden";
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(fallback);
+        document.removeEventListener("visibilitychange", onChange);
+        window.removeEventListener("pageshow", onShow);
+        resolve();
+      };
+      const onChange = () => {
+        if (document.visibilityState === "hidden") wentHidden = true;
+        else if (wentHidden) finish();
+      };
+      const onShow = () => { if (wentHidden) finish(); };
+      const fallback = window.setTimeout(() => { if (!wentHidden) finish(); }, RETURN_FALLBACK_MS);
+      document.addEventListener("visibilitychange", onChange);
+      window.addEventListener("pageshow", onShow);
+    });
+
+  /**
+   * OK on the notice: open the Pi Wallet, and show the Done screen (live status, Pending at
+   * first) only once the user comes back from it. If the wallet can't be opened, show it now.
+   */
   const continueToWallet = async (contact: Contact, intent: PaymentIntent, amountText: string) => {
     setPaidRecipientName(contact.name);
     setPaidTxHash("");
@@ -210,10 +242,13 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
     payTarget.current = target;
     savePendingWalletPayment(target); // before leaving the app: the Pi Browser may reload it
     setAmount(amountText);
-    setScreen("success");
 
     const opened = await openPiWalletPayRequest(contact.piWalletAddress);
     setWalletOpened(opened);
+    if (opened) await waitForReturnFromWallet();
+    // Cancelled or replaced meanwhile: don't show the Done screen for it.
+    if (payTarget.current !== target) return;
+    setScreen("success");
     if (!opened) {
       try {
         await navigator.clipboard.writeText(contact.piWalletAddress);
