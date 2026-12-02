@@ -362,7 +362,7 @@ export function MerchantDashboard({
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div className={`${merchant.unidentified ? "w-12 h-12" : "w-10 h-10"} rounded-full flex items-center justify-center flex-shrink-0`} style={{ background: "linear-gradient(to right, #F3E2D2, #EFC8AC)" }}>
                           {merchant.unidentified ? (
-                            <WalletQuestionIcon />
+                            <WalletQuestionIcon scale={0.75} />
                           ) : (
                             <span className="text-[#592C16] text-sm font-bold">{getInitials(merchant.merchantName)}</span>
                           )}
