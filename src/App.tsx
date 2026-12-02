@@ -631,6 +631,7 @@ function AppContent() {
         <Settings
           userName={userName}
           piWalletAddress={bk.user?.walletPublicKey ?? ""}
+          walletAddressSaves={bk.user?.walletAddressSaves ?? 0}
           onSaveWalletAddress={async (address, confirmReset) => {
             if (!bk.isAuthenticated) throw new Error("Please sign in with Pi to save your wallet address.");
             await bk.updateWalletPublicKey(address, confirmReset);

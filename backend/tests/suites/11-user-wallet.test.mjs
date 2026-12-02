@@ -38,4 +38,20 @@ export default async function run({ api }) {
 
   const cleared = await put(asha.sessionToken, null, true);
   check("null clears the address", cleared.status === 200 && cleared.body.user?.walletPublicKey === null);
+
+  // Limit: the first address counts as 1 save, each change to a different one adds 1; at 2, no more.
+  check("first save and one change are counted (1, then 2)",
+    ok.body.user?.walletAddressSaves === 1 && pasted.body.user?.walletAddressSaves === 2 && cleared.body.user?.walletAddressSaves === 2,
+    JSON.stringify([ok.body.user?.walletAddressSaves, pasted.body.user?.walletAddressSaves, cleared.body.user?.walletAddressSaves]));
+  const third = await put(asha.sessionToken, ADDR_A);
+  check("a third address -> 409 WALLET_CHANGE_LIMIT \"You have exceeded the limit.\"",
+    third.status === 409 && third.body.error === "WALLET_CHANGE_LIMIT" && third.body.message === "You have exceeded the limit.", JSON.stringify(third.body));
+  check("the refused save changes nothing", (await api.login("wallet_uid_asha")).user.walletPublicKey === null);
+
+  check("ravi: first address -> 200", (await put(ravi.sessionToken, ADDR_A)).status === 200);
+  check("ravi: re-saving the same address doesn't count", (await put(ravi.sessionToken, ADDR_A)).body.user?.walletAddressSaves === 1);
+  check("ravi: one change -> 200", (await put(ravi.sessionToken, ADDR_B, true)).status === 200);
+  const raviThird = await put(ravi.sessionToken, ADDR_A, true);
+  check("ravi: a second change -> 409 WALLET_CHANGE_LIMIT (no ledger wipe)", raviThird.status === 409 && raviThird.body.error === "WALLET_CHANGE_LIMIT" && raviThird.body.reset === undefined, JSON.stringify(raviThird.body));
+  check("ravi keeps the changed address", (await api.login("wallet_uid_ravi")).user.walletPublicKey === ADDR_B);
 }

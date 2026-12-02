@@ -103,6 +103,16 @@ function sendWalletAlreadyUsed(res: Response): void {
   });
 }
 
+/** Saves of a new wallet address allowed per user: the first entry plus one change. */
+const WALLET_SAVE_LIMIT = 2;
+
+function sendWalletLimitReached(res: Response): void {
+  res.status(409).json({
+    error: "WALLET_CHANGE_LIMIT",
+    message: "You have exceeded the limit.",
+  });
+}
+
 /**
  * PUT /api/users/me/wallet { walletPublicKey, confirmReset? }
  * Save (or clear with null) the signed-in user's own public Pi wallet address.
@@ -144,13 +154,37 @@ export async function updateMyWallet(
 
     const current = await prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { walletPublicKey: true },
+      select: { walletPublicKey: true, walletAddressSaves: true },
     });
     const isChange =
       current.walletPublicKey !== null &&
       (walletPublicKey === null || normalizeAddress(walletPublicKey) !== normalizeAddress(current.walletPublicKey));
+    // A save that stores a new address (first entry, or a change to a different one) uses up
+    // one of the WALLET_SAVE_LIMIT saves. Re-saving the same address or clearing it doesn't.
+    const isNewAddress =
+      walletPublicKey !== null &&
+      (current.walletPublicKey === null || normalizeAddress(walletPublicKey) !== normalizeAddress(current.walletPublicKey));
+
+    if (isNewAddress && current.walletAddressSaves >= WALLET_SAVE_LIMIT) {
+      sendWalletLimitReached(res);
+      return;
+    }
 
     if (!isChange) {
+      if (isNewAddress) {
+        // Counted atomically: a concurrent save can't slip past the limit.
+        const { count } = await prisma.user.updateMany({
+          where: { id: userId, walletAddressSaves: { lt: WALLET_SAVE_LIMIT } },
+          data: { walletPublicKey, walletAddressSaves: { increment: 1 } },
+        });
+        if (count === 0) {
+          sendWalletLimitReached(res);
+          return;
+        }
+        const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+        res.status(200).json({ user: serializeUser(user) });
+        return;
+      }
       const user = await prisma.user.update({ where: { id: userId }, data: { walletPublicKey } });
       res.status(200).json({ user: serializeUser(user) });
       return;
@@ -170,6 +204,10 @@ export async function updateMyWallet(
       await lockKeys(tx, [ledgerLockKey(userId)]);
       // Checked again inside the transaction, before anything is deleted.
       if (await findOtherOwner(tx)) return null;
+      if (isNewAddress) {
+        const fresh = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { walletAddressSaves: true } });
+        if (fresh.walletAddressSaves >= WALLET_SAVE_LIMIT) return "limit" as const;
+      }
       await tx.transaction.deleteMany({ where: { userId } });
       await tx.contact.deleteMany({ where: { userId } });
       await tx.paymentIntent.updateMany({
@@ -178,10 +216,18 @@ export async function updateMyWallet(
       });
       return tx.user.update({
         where: { id: userId },
-        data: { walletPublicKey, ledgerResetAt: new Date() },
+        data: {
+          walletPublicKey,
+          ledgerResetAt: new Date(),
+          ...(isNewAddress ? { walletAddressSaves: { increment: 1 } } : {}),
+        },
       });
     }, LOCKED_TX_OPTIONS);
 
+    if (user === "limit") {
+      sendWalletLimitReached(res);
+      return;
+    }
     if (!user) {
       sendWalletAlreadyUsed(res);
       return;

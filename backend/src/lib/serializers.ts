@@ -14,6 +14,7 @@ export function serializeUser(user: User) {
     piUid: user.piUid,
     displayName: user.displayName,
     walletPublicKey: user.walletPublicKey,
+    walletAddressSaves: user.walletAddressSaves,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };

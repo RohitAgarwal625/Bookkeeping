@@ -167,6 +167,8 @@ export interface User {
   displayName?: string | null;
   /** The user's own public Pi wallet address (G...), entered in Settings -> Profile. */
   walletPublicKey?: string | null;
+  /** New wallet addresses saved so far (first entry = 1); at 2 further changes are refused. */
+  walletAddressSaves?: number;
   createdAt: string;
 }
 

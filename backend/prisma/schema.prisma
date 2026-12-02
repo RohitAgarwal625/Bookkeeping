@@ -31,6 +31,9 @@ model User {
   // with confirmReset): their contacts and transactions were hard-deleted then. In-app payments
   // created before it are hidden from their History and never write rows into their ledger.
   ledgerResetAt   DateTime?
+  // How many times the user has saved a new walletPublicKey (the first entry counts as 1, each
+  // change to a different address adds 1). At WALLET_SAVE_LIMIT (2) further saves are refused.
+  walletAddressSaves Int        @default(0)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   contacts        Contact[]
