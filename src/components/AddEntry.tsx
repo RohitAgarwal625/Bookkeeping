@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Contact, getInitials, Transaction } from "../types";
 import { BookkeepingLogo } from "./BookkeepingLogo";
 import { lookupPiTransaction, trimPiAmount, PI_NETWORK } from "../lib/piBlockchain";
+import { openPiWalletLink } from "../lib/piWalletPay";
 
 /** Result of checking the entered transaction ID against the Pi blockchain. */
 type TxVerifyState =
@@ -200,9 +201,12 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
     }
   };
 
-  const handlePiTransactions = () => {
-    // Redirect to Pi Browser transactions page
-    window.open("https://wallet.pinet.com", "_blank");
+  const handlePiTransactions = async () => {
+    // Hand the link to the phone (Pi.openUrlInSystemBrowser) so it opens in the Pi Wallet app,
+    // like the Pay flow does. window.open loaded the web wallet inside the Pi Browser, which
+    // only showed its "download" page. Older Pi Browsers without that call keep the old behaviour.
+    const opened = await openPiWalletLink("https://wallet.pinet.com");
+    if (!opened) window.open("https://wallet.pinet.com", "_blank");
   };
 
   const handleSaveEntry = async () => {
