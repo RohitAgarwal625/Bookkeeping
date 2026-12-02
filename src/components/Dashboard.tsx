@@ -1,7 +1,7 @@
 import { Bell, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { BalanceCard } from "./BalanceCard";
-import { BookkeepingLogo } from "./BookkeepingLogo";
+import { BalancePressLogo } from "./BalancePressLogo";
 import { Contact, PaymentHistoryItem, Transaction, getInitials } from "../types";
 import { formatPiAmount } from "../lib/piAmount";
 
@@ -27,6 +27,8 @@ interface DashboardProps {
   isGuest?: boolean;
   isPremium?: boolean;
   onOpenPremiumModal?: () => void;
+  /** The user's own Pi wallet address (Settings → Profile): its balance shows while the logo is pressed. */
+  userWalletAddress?: string;
 }
 
 /** "19 Nov 2026, 14:30" in local time. */
@@ -77,6 +79,7 @@ export function Dashboard({
   isGuest,
   isPremium = false,
   onOpenPremiumModal,
+  userWalletAddress = "",
 }: DashboardProps) {
   const [showBell, setShowBell] = useState(false);
   const [bellRead, setBellRead] = useState(false);
@@ -212,7 +215,11 @@ export function Dashboard({
               <span className="absolute w-2 h-2 bg-[#B55A38] rounded-full animate-pulse" style={{ top: "10px", right: "10px" }} />
             )}
           </button>
-          <BookkeepingLogo compact />
+          <BalancePressLogo
+            walletAddress={isGuest ? "" : userWalletAddress}
+            ownerLabel="Your wallet"
+            noAddressText={isGuest ? "Connect Pi Wallet" : "Add your Pi wallet address in Settings → Profile"}
+          />
         </div>
       </header>
 

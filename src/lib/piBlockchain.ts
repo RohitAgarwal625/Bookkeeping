@@ -81,6 +81,33 @@ export async function checkPiAccountExists(
   return (await checkPiAccountOn(otherUrl, address)) === "exists" ? "otherNetwork" : "missing";
 }
 
+/**
+ * Live Pi balance of a wallet on the app's network (Horizon GET /accounts/{address}, native
+ * asset), as Horizon's decimal string. "missing": no such account on this network;
+ * "unknown": the network couldn't be reached.
+ */
+export async function fetchPiBalance(
+  address: string
+): Promise<{ status: "ok"; balance: string } | { status: "missing" | "unknown" }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
+  try {
+    const res = await fetch(`${PI_HORIZON_URL}/accounts/${encodeURIComponent(address.trim())}`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    });
+    if (res.status === 404 || res.status === 400) return { status: "missing" };
+    if (!res.ok) return { status: "unknown" };
+    const body = (await res.json()) as { balances?: { asset_type?: string; balance?: string }[] };
+    const native = body.balances?.find((b) => b.asset_type === "native");
+    return native?.balance ? { status: "ok", balance: native.balance } : { status: "unknown" };
+  } catch {
+    return { status: "unknown" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** GET {horizonUrl}/accounts/{address} on one Pi network. */
 async function checkPiAccountOn(
   horizonUrl: string,

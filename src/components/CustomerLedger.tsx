@@ -1,7 +1,7 @@
 import { ArrowLeft, Pencil, Check, X, ChevronUp, ChevronDown } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { AddEntryModal } from "./AddEntryModal";
-import { BookkeepingLogo } from "./BookkeepingLogo";
+import { BalancePressLogo } from "./BalancePressLogo";
 import { toast } from "sonner";
 import { Transaction, sortTransactionsDescending } from "../types";
 import { transactionsApi } from "../lib/api";
@@ -20,6 +20,8 @@ interface CustomerLedgerProps {
   focusTransactionId?: string;
   /** Changes on pull-to-refresh: reload this ledger from the server. */
   refreshKey?: number;
+  /** This contact's Pi wallet address: its balance shows while the logo is pressed. */
+  contactWalletAddress?: string;
 }
 
 const sameAmount = (a: number, b: number) => Math.abs(a - b) < 1e-9;
@@ -98,7 +100,7 @@ async function fetchWholeLedger(contactId: string): Promise<Transaction[]> {
   }
 }
 
-export function CustomerLedger({ customerName, contactId, onBack, initialNewTransactions, onAddEntry, onUpdateNote, focusTransactionId, refreshKey }: CustomerLedgerProps) {
+export function CustomerLedger({ customerName, contactId, onBack, initialNewTransactions, onAddEntry, onUpdateNote, focusTransactionId, refreshKey, contactWalletAddress = "" }: CustomerLedgerProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingNote, setEditingNote] = useState("");
@@ -294,7 +296,7 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
           <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
         </button>
         <h2 className="text-gray-900 dark:text-foreground font-bold flex-1 text-center">{customerName}</h2>
-        <BookkeepingLogo compact />
+        <BalancePressLogo walletAddress={contactWalletAddress} ownerLabel={customerName} noAddressText="No wallet address" />
       </header>
 
       {/* Scrollable Content */}

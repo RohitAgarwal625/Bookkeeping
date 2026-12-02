@@ -686,6 +686,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           initialNewTransactions={pendingNewTransactions[selectedCustomer]}
           focusTransactionId={focusTransactionId}
           refreshKey={refreshNonce}
+          contactWalletAddress={contacts.find((c) => c.id === selectedContactId)?.piWalletAddress ?? ""}
           onAddEntry={bk.isAuthenticated ? (entry) => bk.addTransaction(entry) : undefined}
           onUpdateNote={bk.isAuthenticated ? bk.updateTransactionNote : undefined}
           onBack={() => {
@@ -797,6 +798,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           isGuest={isGuest}
           isPremium={isPremium}
           onOpenPremiumModal={() => setShowPremiumModal(true)}
+          userWalletAddress={bk.user?.walletPublicKey ?? ""}
         />
         {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
         <SharedOverlays />
