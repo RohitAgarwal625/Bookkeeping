@@ -415,10 +415,6 @@ export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contac
               </>
             )}
 
-            {/* Footer Caption */}
-            <p className="text-xs text-gray-500 dark:text-muted-foreground text-center px-4">
-              All reports are stored securely via Pi blockchain ledger.
-            </p>
           </>
         )}
       </div>
