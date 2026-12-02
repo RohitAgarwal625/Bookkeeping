@@ -389,7 +389,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
               <div className="flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-[#592C16] dark:text-[#EFC8AC] flex-shrink-0" />
                 <p className="text-xs text-gray-600 dark:text-muted-foreground">
-                  Add your own Pi wallet address first (Settings → Profile). The scan only adds payments between your wallet and {selectedContact?.name ?? "this contact"}.
+                  Kindly add your own Pi wallet address to start your journey on this dApp. (Settings → Profile)
                 </p>
               </div>
               {onOpenSettings && (
