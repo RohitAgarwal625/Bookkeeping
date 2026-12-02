@@ -1,7 +1,6 @@
 import { Users, Search, Info, BarChart2, TrendingUp, X } from "lucide-react";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Contact, getInitials } from "../types";
-import { transactionsApi } from "../lib/api";
 import { useTransactionsInRange } from "../hooks/useBookkeeping";
 
 interface ReportsAnalyticsProps {
@@ -45,31 +44,6 @@ export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contac
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [isCustomSubmitted, setIsCustomSubmitted] = useState(false);
-  // API-driven totals (null = not yet loaded or offline)
-  const [apiTotals, setApiTotals] = useState<{ totalCredit: number; totalDebit: number } | null>(null);
-
-  // Fetch real summary from backend on mount
-  useEffect(() => {
-    if (isGuest) return;
-    transactionsApi.summary()
-      .then((res) => setApiTotals({ totalCredit: res.totalCredit, totalDebit: res.totalDebit }))
-      .catch(() => { /* Keep mock fallback */ });
-  }, [isGuest]);
-
-  // Calculate totals based on selected filter — prefer API data, fall back to 0.00
-  const getTotals = () => {
-    if (isGuest) {
-      return { debit: "-", credit: "-" };
-    }
-    if (apiTotals) {
-      return {
-        debit: apiTotals.totalDebit.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-        credit: apiTotals.totalCredit.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-      };
-    }
-    return { debit: "0.00", credit: "0.00" };
-  };
-  const totals = getTotals();
 
   // Period → ISO range; recomputed only when the period inputs change (so the fetch doesn't loop).
   const range = useMemo(
@@ -77,6 +51,22 @@ export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contac
     [selectedFilter, fromDate, toDate, isCustomSubmitted]
   );
   const periodTransactions = useTransactionsInRange(!isGuest, range?.from ?? null, range?.to ?? null);
+
+  // Total Debit / Total Credit of the selected period (Week, Month or Custom), summed in
+  // 7-decimal integer units so the totals don't pick up floating-point error.
+  const totals = useMemo(() => {
+    if (isGuest) return { debit: "-", credit: "-" };
+    let debitUnits = 0;
+    let creditUnits = 0;
+    for (const t of periodTransactions ?? []) {
+      const units = Math.round(t.amount * 1e7);
+      if (t.type === "debit") debitUnits += units;
+      else if (t.type === "credit") creditUnits += units;
+    }
+    const fmt = (units: number) =>
+      (units / 1e7).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return { debit: fmt(debitUnits), credit: fmt(creditUnits) };
+  }, [isGuest, periodTransactions]);
 
   // Top Pioneers: contacts ranked by number of saved transactions in the period.
   const topPioneers = useMemo(() => {
