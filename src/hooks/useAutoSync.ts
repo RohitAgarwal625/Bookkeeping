@@ -19,7 +19,7 @@ import { cleanWalletInput, fetchPiBlockchainTransactions, isPiPublicKey } from "
 import type { Contact, ImportTransactionEntry, ImportTransactionsResponse, Transaction } from "../types";
 
 const AUTO_SYNC_MIN_GAP_MS = 10 * 1000;
-const AUTO_SYNC_FIRST_DAYS = 30;
+const AUTO_SYNC_FIRST_DAYS = 1;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type SyncMap = Record<string, string>; // contactId -> ISO time of the last successful sync
