@@ -9,6 +9,8 @@ interface ReportsAnalyticsProps {
   isGuest?: boolean;
   /** Saved contacts (bk.contacts when signed in): search dropdown + Top Pioneers names. */
   contacts?: Contact[];
+  /** Changes on pull-to-refresh: reload the selected period. */
+  refreshKey?: number;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,7 +36,7 @@ function periodRange(
   };
 }
 
-export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contacts = [] }: ReportsAnalyticsProps) {
+export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contacts = [], refreshKey }: ReportsAnalyticsProps) {
   const [selectedFilter, setSelectedFilter] = useState<"week" | "month" | "custom">("month");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contac
     () => periodRange(selectedFilter, fromDate, toDate, isCustomSubmitted),
     [selectedFilter, fromDate, toDate, isCustomSubmitted]
   );
-  const periodTransactions = useTransactionsInRange(!isGuest, range?.from ?? null, range?.to ?? null);
+  const periodTransactions = useTransactionsInRange(!isGuest, range?.from ?? null, range?.to ?? null, refreshKey);
 
   // Total Debit / Total Credit of the selected period (Week, Month or Custom), summed in
   // 7-decimal integer units so the totals don't pick up floating-point error.

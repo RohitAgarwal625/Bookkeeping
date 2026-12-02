@@ -46,6 +46,8 @@ interface MerchantDashboardProps {
   onAddToContact?: (walletAddress: string) => void;
   /** Used to show each entry's contact name, category and wallet address. */
   contacts?: Contact[];
+  /** Changes on pull-to-refresh: the embedded Analysis reloads its period. */
+  refreshKey?: number;
 }
 
 /** "19 Nov 2026, 14:30" in local time. */
@@ -164,6 +166,7 @@ export function MerchantDashboard({
   paymentHistoryLoadingMore = false,
   onLoadMoreHistory,
   onAddToContact,
+  refreshKey,
 }: MerchantDashboardProps) {
   const [selectedMerchant, setSelectedMerchant] = useState<MerchantRecord | null>(null);
   const [activeCategory, setActiveCategory] = useState<"individual" | "business">("individual");
@@ -321,7 +324,7 @@ export function MerchantDashboard({
 
         {/* ── Analytics View ── */}
         {activeView === "analytics" && (
-          <ReportsAnalytics onNavigate={onNavigate} embedded isGuest={isGuest} contacts={contacts} />
+          <ReportsAnalytics onNavigate={onNavigate} embedded isGuest={isGuest} contacts={contacts} refreshKey={refreshKey} />
         )}
 
         {/* ── History View ── */}

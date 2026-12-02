@@ -18,6 +18,8 @@ interface CustomerLedgerProps {
   onUpdateNote?: (id: string, description: string) => Promise<Transaction>;
   /** Entry to scroll to and highlight for 2 s (tapped in Home > Recent Transactions). */
   focusTransactionId?: string;
+  /** Changes on pull-to-refresh: reload this ledger from the server. */
+  refreshKey?: number;
 }
 
 const sameAmount = (a: number, b: number) => Math.abs(a - b) < 1e-9;
@@ -96,7 +98,7 @@ async function fetchWholeLedger(contactId: string): Promise<Transaction[]> {
   }
 }
 
-export function CustomerLedger({ customerName, contactId, onBack, initialNewTransactions, onAddEntry, onUpdateNote, focusTransactionId }: CustomerLedgerProps) {
+export function CustomerLedger({ customerName, contactId, onBack, initialNewTransactions, onAddEntry, onUpdateNote, focusTransactionId, refreshKey }: CustomerLedgerProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingNote, setEditingNote] = useState("");
@@ -146,6 +148,17 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contactId]);
+
+  // Pull-to-refresh: reload the ledger in place (no loading screen; keeps the "New" highlights).
+  useEffect(() => {
+    if (!contactId || !refreshKey) return;
+    let cancelled = false;
+    fetchWholeLedger(contactId)
+      .then((apiTxs) => { if (!cancelled) setTransactions(mergeWithPending(apiTxs, initialNewTransactions)); })
+      .catch(() => { /* keep the list shown */ });
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
 
   // Keep pending new transactions in sync if they arrive after mount (no contactId case)
   useEffect(() => {

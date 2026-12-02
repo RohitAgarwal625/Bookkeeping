@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type MutableRefObject } from "react";
 import { Wallet, History } from "lucide-react";
 import penFeatherIcon from "./assets/penfeathericon.png";
 import bookLogo from "./assets/logo.svg";
@@ -20,6 +20,7 @@ import { QRScannerScreen } from "./components/QRScannerScreen";
 import { PayMethodModal } from "./components/PayMethodModal";
 import { PremiumModal } from "./components/PremiumModal";
 import { BottomNav } from "./components/BottomNav";
+import { PullToRefresh } from "./components/PullToRefresh";
 import { Contact, Transaction, normalizeContactName } from "./types";
 import { useBookkeeping, useLatestPayments, usePaymentHistory } from "./hooks/useBookkeeping";
 import { useAutoSync, useRecentTransactions } from "./hooks/useAutoSync";
@@ -88,7 +89,7 @@ function LoginLogoTitle() {
   );
 }
 
-function AppContent() {
+function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() => Promise<void>) | null> }) {
   const bk = useBookkeeping();
 
   const [currentScreen, setCurrentScreen] = useState<Screen>("login");
@@ -249,8 +250,19 @@ function AppContent() {
     currentScreen === "merchantDashboard" && bk.isAuthenticated && !isGuest,
     bk.contacts
   );
-  // Home bell: newest in-app payments, polled every 15 s while Home is open.
-  const latestPayments = useLatestPayments(currentScreen === "dashboard" && bk.isAuthenticated && !isGuest);
+  // Pull-to-refresh: bumped on every pull so screens that load their own data reload it too.
+  const [refreshNonce, setRefreshNonce] = useState(0);
+  // Home bell: newest in-app payments, polled every 15 s while Home is open (and on a pull).
+  const latestPayments = useLatestPayments(currentScreen === "dashboard" && bk.isAuthenticated && !isGuest, 15000, 5, refreshNonce);
+  // Pull down on any signed-in screen: reload contacts and totals (which also reloads Home's
+  // recent transactions and History), then the screens' own data. Off on login and for guests.
+  pullRefreshRef.current =
+    bk.isAuthenticated && !isGuest && currentScreen !== "login"
+      ? async () => {
+          setRefreshNonce((n) => n + 1);
+          await bk.refreshAll();
+        }
+      : null;
 
   const handleNavigateToCustomerLedger = (customerName: string, contactId?: string, newTransactions?: Transaction[]) => {
     setSelectedCustomer(customerName);
@@ -656,7 +668,7 @@ function AppContent() {
   if (currentScreen === "analyze") {
     return (
       <>
-        <ReportsAnalytics onNavigate={handleNavigate} isGuest={isGuest} contacts={contacts} />
+        <ReportsAnalytics onNavigate={handleNavigate} isGuest={isGuest} contacts={contacts} refreshKey={refreshNonce} />
         {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
         <SharedOverlays />
         <Toaster position="bottom-center" />
@@ -673,6 +685,7 @@ function AppContent() {
           contactId={selectedContactId}
           initialNewTransactions={pendingNewTransactions[selectedCustomer]}
           focusTransactionId={focusTransactionId}
+          refreshKey={refreshNonce}
           onAddEntry={bk.isAuthenticated ? (entry) => bk.addTransaction(entry) : undefined}
           onUpdateNote={bk.isAuthenticated ? bk.updateTransactionNote : undefined}
           onBack={() => {
@@ -747,6 +760,7 @@ function AppContent() {
           paymentHistoryHasNext={paymentHistory.hasNext}
           paymentHistoryLoadingMore={paymentHistory.loadingMore}
           onLoadMoreHistory={() => void paymentHistory.loadMore()}
+          refreshKey={refreshNonce}
           onAddToContact={(walletAddress) => {
             if (isGuest) { setShowGuestModal(true); return; }
             handleNavigateToAddCustomer("individual", walletAddress);
@@ -927,9 +941,11 @@ function AppContent() {
 }
 
 export default function App() {
+  const pullRefreshRef = useRef<(() => Promise<void>) | null>(null);
   return (
     <DarkModeProvider>
-      <AppContent />
+      <AppContent pullRefreshRef={pullRefreshRef} />
+      <PullToRefresh refreshRef={pullRefreshRef} />
     </DarkModeProvider>
   );
 }

@@ -411,7 +411,7 @@ export function usePaymentHistory(enabled: boolean, refreshKey?: unknown) {
  * while `enabled` (Home open, signed in) and re-polled every `pollMs` while the page is
  * on screen, so a payment the backend confirms shows up without a reload.
  */
-export function useLatestPayments(enabled: boolean, pollMs = 15000, limit = 5) {
+export function useLatestPayments(enabled: boolean, pollMs = 15000, limit = 5, refreshKey?: unknown) {
   const [items, setItems] = useState<PaymentHistoryItem[]>([]);
   useEffect(() => {
     if (!enabled) {
@@ -439,6 +439,6 @@ export function useLatestPayments(enabled: boolean, pollMs = 15000, limit = 5) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [enabled, pollMs, limit]);
+  }, [enabled, pollMs, limit, refreshKey]);
   return items;
 }
