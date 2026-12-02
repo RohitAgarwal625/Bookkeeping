@@ -205,7 +205,14 @@ export function ContactDetails({
                     ? { wordBreak: "break-all", overflowWrap: "anywhere", lineHeight: 1.375 }
                     : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.375 }}
                 >
-                  {isDisplayWalletExpanded || displayWallet.length <= 10
+                  {isDisplayWalletExpanded && displayWallet.length > 10 ? (
+                    // Full address in two equal lines (28 + 28 for a 56-character key).
+                    <>
+                      {displayWallet.slice(0, Math.ceil(displayWallet.length / 2))}
+                      <br />
+                      {displayWallet.slice(Math.ceil(displayWallet.length / 2))}
+                    </>
+                  ) : isDisplayWalletExpanded || displayWallet.length <= 10
                     ? displayWallet
                     : `${displayWallet.slice(0, 5)}.....${displayWallet.slice(-5)}`}
                 </p>
