@@ -384,18 +384,30 @@ export function Settings({
 
           {/* Own wallet address: entered by the user (Pi doesn't give it to apps) */}
           <div className="w-full bg-white dark:bg-card rounded-2xl shadow-md dark:shadow-none dark:border dark:border-border p-5">
-            <div className="flex items-center gap-1.5 mb-3">
-              <p className="text-xs text-gray-500 dark:text-muted-foreground uppercase tracking-wider font-medium">
-                Pi Wallet Address
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowWalletInfo((v) => !v)}
-                className="flex items-center justify-center w-4 h-4 rounded-full text-gray-900 dark:text-foreground hover:text-[#592C16] transition-colors"
-                aria-label="Pi Wallet Address info"
-              >
-                <Info className="w-3.5 h-3.5" />
-              </button>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-1.5">
+                <p className="text-xs text-gray-500 dark:text-muted-foreground uppercase tracking-wider font-medium">
+                  Pi Wallet Address
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowWalletInfo((v) => !v)}
+                  className="flex items-center justify-center w-4 h-4 rounded-full text-gray-900 dark:text-foreground hover:text-[#592C16] transition-colors"
+                  aria-label="Pi Wallet Address info"
+                >
+                  <Info className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {/* Change the saved address: pencil like Display Name */}
+              {piWalletAddress && !isEditingWallet && (
+                <button
+                  onClick={startEditingWallet}
+                  className="w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 dark:bg-secondary hover:bg-[#F5EDE6] dark:hover:bg-[#592C16]/30 transition-colors"
+                  aria-label="Change Pi Wallet Address"
+                >
+                  <Pencil className="w-3.5 h-3.5 text-gray-500 dark:text-muted-foreground" />
+                </button>
+              )}
             </div>
 
             {showWalletInfo && (
@@ -468,13 +480,15 @@ export function Settings({
                     </button>
                   </div>
                 )}
-                <button
-                  onClick={startEditingWallet}
-                  className={`w-full h-12 rounded-xl font-bold text-sm ${piWalletAddress ? "mt-3 bg-gray-100 dark:bg-secondary text-gray-900 dark:text-foreground" : "text-white"}`}
-                  style={piWalletAddress ? undefined : { background: "linear-gradient(to right, #592C16, #8A532B)" }}
-                >
-                  {piWalletAddress ? "Change" : "Enter"}
-                </button>
+                {!piWalletAddress && (
+                  <button
+                    onClick={startEditingWallet}
+                    className="w-full h-12 rounded-xl font-bold text-sm text-white"
+                    style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
+                  >
+                    Enter
+                  </button>
+                )}
               </>
             )}
           </div>
