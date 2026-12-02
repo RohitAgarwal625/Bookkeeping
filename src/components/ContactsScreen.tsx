@@ -137,7 +137,7 @@ export function ContactsScreen({
                         key={contact.id}
                         ref={isNew ? newContactRef : undefined}
                         className={`rounded-2xl shadow-sm overflow-hidden transition-all duration-500 ${isNew
-                          ? "bg-[#F5EDE6] dark:bg-[#2A1F3D] ring-2 ring-[#592C16] dark:ring-[#8A532B]"
+                          ? "bg-[#F5E0D6] dark:bg-stone-900/30 border-[1.5px] border-[#592C16] dark:border-[#8A532B]"
                           : "bg-white dark:bg-card border border-gray-100 dark:border-border"
                           }`}
                       >
