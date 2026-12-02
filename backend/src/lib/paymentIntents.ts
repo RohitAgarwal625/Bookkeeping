@@ -154,10 +154,10 @@ async function findContactByAddress(
 }
 
 function sentDescription(name: string): string {
-  return `Paid via app to ${name}`;
+  return `Paid via dApp to ${name}`;
 }
 function receivedDescription(name: string): string {
-  return `Received via app from ${name}`;
+  return `Received via dApp from ${name}`;
 }
 
 /** Runs fn in a locked transaction, retried like the import on races/deadlocks/timeouts. */

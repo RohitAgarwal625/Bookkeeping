@@ -450,9 +450,9 @@ export default async function run({ api, db, pi }) {
   const samRow = await db.transaction.findFirst({ where: { userId: sam.id, chainPaymentId: scP.id } });
   const tiaRow = await db.transaction.findFirst({ where: { userId: tia.id, chainPaymentId: scP.id } });
   check("sender's scanned row is relabelled as paid via the app (not Auto Sync)",
-    samRow?.description === "Paid via app to Tia" && (await db.transaction.count({ where: { userId: sam.id, chainPaymentId: scP.id } })) === 1,
+    samRow?.description === "Paid via dApp to Tia" && (await db.transaction.count({ where: { userId: sam.id, chainPaymentId: scP.id } })) === 1,
     JSON.stringify(samRow));
-  check("receiver's scanned row is relabelled as received via the app", tiaRow?.description === "Received via app from Sam", JSON.stringify(tiaRow));
+  check("receiver's scanned row is relabelled as received via the app", tiaRow?.description === "Received via dApp from Sam", JSON.stringify(tiaRow));
   const dbScI = await db.paymentIntent.findUnique({ where: { id: scI.id } });
   check("intent links both scanned rows", dbScI?.senderTransactionId === samRow?.id && dbScI?.receiverTransactionId === tiaRow?.id);
   const s3 = await scan(sam, samTia.id, "debit", "Auto Sync: Pi sent to Tia");
