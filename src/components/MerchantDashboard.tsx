@@ -86,9 +86,9 @@ interface MerchantRecord {
 
 const UNIDENTIFIED = "Unidentified Pi Wallet Address";
 
-/** "GABCD…WXYZ" for a long wallet address. */
+/** "GABCD.....WXYZ1" for a long wallet address. */
 function shortAddress(address: string): string {
-  return address.length > 12 ? `${address.slice(0, 5)}…${address.slice(-5)}` : address;
+  return address.length > 12 ? `${address.slice(0, 5)}.....${address.slice(-5)}` : address;
 }
 
 const mockMerchants: MerchantRecord[] = [];
@@ -587,7 +587,7 @@ export function MerchantDashboard({
                     <span className="text-xs text-gray-500 dark:text-muted-foreground">Public Key</span>
                   </div>
                   <span className="text-xs text-gray-900 dark:text-foreground font-mono truncate max-w-[180px]">
-                    {selectedMerchant.piWalletAddress.slice(0, 5)}…{selectedMerchant.piWalletAddress.slice(-5)}
+                    {selectedMerchant.piWalletAddress.slice(0, 5)}.....{selectedMerchant.piWalletAddress.slice(-5)}
                   </span>
                 </div>
                 {/* Tx ID */}

@@ -548,7 +548,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
                   </span>
                   {contact.piWalletAddress && (
                     <span className="text-[11px] font-mono text-gray-400 dark:text-muted-foreground truncate max-w-[140px]">
-                      {contact.piWalletAddress.slice(0, 4)}...{contact.piWalletAddress.slice(-4)}
+                      {contact.piWalletAddress.slice(0, 5)}.....{contact.piWalletAddress.slice(-5)}
                     </span>
                   )}
                 </div>

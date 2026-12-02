@@ -129,7 +129,7 @@ export function Settings({
   const [openFaq, setOpenFaq] = useState<string | null>(null);
 
   const truncatedAddress = piWalletAddress
-    ? (piWalletAddress.length > 10 ? `${piWalletAddress.slice(0, 5)}…${piWalletAddress.slice(-5)}` : piWalletAddress)
+    ? (piWalletAddress.length > 10 ? `${piWalletAddress.slice(0, 5)}.....${piWalletAddress.slice(-5)}` : piWalletAddress)
     : "-";
 
   const handleCopyAddress = () => {
