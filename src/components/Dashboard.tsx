@@ -219,6 +219,7 @@ export function Dashboard({
           </button>
           <BalancePressLogo
             walletAddress={isGuest ? "" : userWalletAddress}
+            bigger
             getAnchorRect={() => balanceCardRef.current?.firstElementChild?.getBoundingClientRect() ?? null}
           />
         </div>

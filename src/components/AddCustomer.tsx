@@ -1,7 +1,6 @@
 import { ArrowLeft, ChevronDown, Check, CheckCircle, X, Users } from "lucide-react";
 import { useState, useEffect, useRef, type ElementType } from "react";
 import { toast } from "sonner";
-import { BookkeepingLogo } from "./BookkeepingLogo";
 import { checkPiAccountExists, cleanWalletInput, isPiPublicKey, PI_NETWORK, PI_OTHER_NETWORK } from "../lib/piBlockchain";
 import { normalizeContactName } from "../types";
 
@@ -194,7 +193,7 @@ export function AddCustomer({ onBack, onSave, onDone, defaultCategory = "individ
           Enter Details
         </h1>
         {/* App logo replaces tick mark */}
-        <BookkeepingLogo compact />
+        <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
       </header>
 
       {/* Main Content */}

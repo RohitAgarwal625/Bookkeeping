@@ -5,7 +5,6 @@ import {
   User,
 } from "lucide-react";
 import { Contact, getInitials } from "../types";
-import { BookkeepingLogo } from "./BookkeepingLogo";
 
 interface ContactsScreenProps {
   contacts: Contact[];
@@ -64,7 +63,7 @@ export function ContactsScreen({
           <div className="w-10 flex-shrink-0" />
           <h1 className="flex-1 text-xl font-bold text-gray-900 dark:text-foreground text-center">Contacts</h1>
           <div className="flex-shrink-0">
-            <BookkeepingLogo compact />
+            <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
           </div>
         </div>
       </header>

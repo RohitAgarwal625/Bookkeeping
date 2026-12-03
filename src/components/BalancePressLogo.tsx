@@ -10,6 +10,8 @@ interface BalancePressLogoProps {
    * Debit/Credit card). Without it, or when it returns null, the pop-up is centred.
    */
   getAnchorRect?: () => DOMRect | null;
+  /** Very slightly bigger logo (Home header). */
+  bigger?: boolean;
 }
 
 type BalanceState =
@@ -32,7 +34,7 @@ function formatBalance(balance: string): string {
  * The compact Bookkeeping logo; while it is pressed, a pop-up shows only the wallet's live
  * Pi balance, covering the anchor element exactly (or centred). Releasing the press hides it.
  */
-export function BalancePressLogo({ walletAddress, getAnchorRect }: BalancePressLogoProps) {
+export function BalancePressLogo({ walletAddress, getAnchorRect, bigger }: BalancePressLogoProps) {
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [state, setState] = useState<BalanceState>({ status: "loading" });
@@ -75,13 +77,22 @@ export function BalancePressLogo({ walletAddress, getAnchorRect }: BalancePressL
         ...(rect
           ? { position: "fixed", top: rect.top, left: rect.left, width: rect.width, height: rect.height }
           : { width: "calc(min(100vw, 448px) - 48px)", minHeight: "240px" }),
-        // Terracotta highlight like a tapped ledger row
-        boxShadow: "0 0 0 2px #E2725B, 0 10px 30px rgba(0,0,0,0.18)",
+        // Terracotta border (colour unchanged) with its own glowing halo
+        boxShadow: "0 0 0 2px #E2725B, 0 0 12px 3px rgba(226,114,91,0.75), 0 0 32px 8px rgba(226,114,91,0.45), 0 10px 30px rgba(0,0,0,0.18)",
         backgroundImage: "linear-gradient(rgba(226,114,91,0.15), rgba(226,114,91,0.15))",
         animation: "balance-pop 0.15s ease-out both",
       }}
     >
-      <p className="font-bold text-gray-900 dark:text-foreground" style={{ fontSize: "clamp(1.75rem, 9vw, 2.25rem)", wordBreak: "break-all" }}>
+      <p
+        className="font-bold"
+        style={{
+          fontSize: "clamp(1.75rem, 9vw, 2.25rem)",
+          wordBreak: "break-all",
+          // Neon orange number with its own halo
+          color: "#FF6A00",
+          textShadow: "0 0 4px rgba(255,106,0,0.9), 0 0 12px rgba(255,106,0,0.7), 0 0 24px rgba(255,106,0,0.5)",
+        }}
+      >
         {text}
       </p>
     </div>
@@ -100,7 +111,7 @@ export function BalancePressLogo({ walletAddress, getAnchorRect }: BalancePressL
         style={{ userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", touchAction: "none" }}
         aria-label="Press and hold to see the Pi wallet balance"
       >
-        <BookkeepingLogo compact />
+        <BookkeepingLogo compact bigger={bigger} />
       </div>
 
       {open && (

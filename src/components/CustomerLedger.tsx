@@ -110,6 +110,8 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
   const [ledgerReady, setLedgerReady] = useState(!contactId);
   // "New" entry navigator: rows can be anywhere in the time-ordered list.
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  // The logo's balance pop-up covers this Debit/Credit summary card exactly.
+  const summaryCardRef = useRef<HTMLDivElement | null>(null);
   const [newIndex, setNewIndex] = useState(0);
   const [flashId, setFlashId] = useState<string | null>(null);
   const jumpedToFirstNew = useRef(false);
@@ -296,13 +298,16 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
           <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
         </button>
         <h2 className="text-gray-900 dark:text-foreground font-bold flex-1 text-center">{customerName}</h2>
-        <BalancePressLogo walletAddress={contactWalletAddress} />
+        <BalancePressLogo
+          walletAddress={contactWalletAddress}
+          getAnchorRect={() => summaryCardRef.current?.getBoundingClientRect() ?? null}
+        />
       </header>
 
       {/* Scrollable Content */}
       <div className="flex-1 overflow-y-auto px-6 py-6 pb-32">
         {/* Top Summary Card */}
-        <div className="bg-white dark:bg-card rounded-2xl shadow-lg dark:shadow-none dark:border dark:border-border p-8 mb-6 relative overflow-hidden">
+        <div ref={summaryCardRef} className="bg-white dark:bg-card rounded-2xl shadow-lg dark:shadow-none dark:border dark:border-border p-8 mb-6 relative overflow-hidden">
           {/* Gradient border effect */}
           <div className="absolute inset-0 rounded-2xl p-[2px] -z-10 opacity-70" style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }} />
           <div className="absolute inset-[2px] bg-white dark:bg-card rounded-2xl -z-10" />

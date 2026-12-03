@@ -2,7 +2,6 @@ import { ArrowLeft, Search, Check, X, CheckCircle, XCircle, Home, Lock, UserPlus
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Contact, getInitials, PaymentIntent, Transaction } from "../types";
-import { BookkeepingLogo } from "./BookkeepingLogo";
 import { InviteModal } from "./InviteModal";
 import { useDarkMode } from "../contexts/DarkModeContext";
 import { ApiError } from "../lib/api";
@@ -882,7 +881,7 @@ function Header({ onBack, hideBack = false }: { onBack: () => void; hideBack?: b
           )}
         </div>
         <h1 className="font-bold text-gray-900 dark:text-foreground text-lg text-center">Payment Details</h1>
-        <BookkeepingLogo compact />
+        <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
       </div>
     </header>
   );

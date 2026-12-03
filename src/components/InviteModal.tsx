@@ -70,14 +70,9 @@ export function InviteModal({ onClose }: InviteModalProps) {
         >
           Bring &rsquo;em on bookkeeping.pi
         </h3>
-        <div className="text-sm text-center" style={{ marginBottom: "20px", color: isDark ? "#9CA3AF" : "#6B7280", lineHeight: 1.5 }}>
-          <p style={{ marginBottom: "10px" }}>
-            The person you want to transact with isn&rsquo;t registered on the app yet. In order to record the transaction for both of you, send an invite with your referral code.
-          </p>
-          <p>
-            Both of you get a paid trial package of the app for free once your invitee makes the first transaction using the inbuilt &lsquo;Pay&rsquo; button.
-          </p>
-        </div>
+        <p className="text-sm text-center" style={{ marginBottom: "20px", color: isDark ? "#9CA3AF" : "#6B7280", lineHeight: 1.5 }}>
+          The person you want to transact with isn&rsquo;t registered on the app yet. In order to record the transaction for both of you, send an invite!
+        </p>
         <button
           type="button"
           onClick={() => void handleShare()}

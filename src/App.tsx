@@ -432,8 +432,10 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   })();
   const showNav = navScreens.includes(currentScreen);
 
-  // Shared overlays (pay modal + guest modal + premium modal) rendered on top of any nav screen
-  const SharedOverlays = () => (
+  // Shared overlays (pay modal + guest modal + premium modal) rendered on top of any nav screen.
+  // A plain element, not a component defined here: a component would be a new type on every
+  // App render, so React would remount the pop-ups and replay their open animation (flicker).
+  const sharedOverlays = (
     <>
       {showPayModal && (
         <PayMethodModal
@@ -628,7 +630,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           isGuest={isGuest}
         />
         {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
-        <SharedOverlays />
+        {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
     );
@@ -659,7 +661,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           onOpenPremiumModal={() => setShowPremiumModal(true)}
         />
         {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
-        <SharedOverlays />
+        {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
     );
@@ -670,7 +672,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
       <>
         <ReportsAnalytics onNavigate={handleNavigate} isGuest={isGuest} contacts={contacts} refreshKey={refreshNonce} />
         {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
-        <SharedOverlays />
+        {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
     );
@@ -769,7 +771,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           }}
         />
         {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
-        <SharedOverlays />
+        {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
     );
@@ -801,7 +803,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           userWalletAddress={bk.user?.walletPublicKey ?? ""}
         />
         {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
-        <SharedOverlays />
+        {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
     );

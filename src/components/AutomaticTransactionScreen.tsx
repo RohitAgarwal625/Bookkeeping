@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { ArrowLeft, CheckCircle, CalendarDays, Search, X, BookOpen, Info, AlertCircle, RefreshCw, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { Contact, getInitials, ImportTransactionsResponse, Transaction } from "../types";
-import { BookkeepingLogo } from "./BookkeepingLogo";
 import { fetchPiBlockchainTransactions, PiBlockchainScanResult, PI_NETWORK } from "../lib/piBlockchain";
 
 interface AutomaticTransactionScreenProps {
@@ -384,7 +383,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
             <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
           </button>
           <h2 className="text-gray-900 dark:text-foreground font-bold text-lg">Automatic Transaction</h2>
-          <BookkeepingLogo compact />
+          <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
         </header>
         <div style={{ flex: 1, overflowY: "auto", padding: "24px 24px 24px" }} className="space-y-6">
           {!userWalletAddress && (
@@ -513,7 +512,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
           <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
         </button>
         <h2 className="text-gray-900 dark:text-foreground font-bold text-lg">Automatic Transaction</h2>
-        <BookkeepingLogo compact />
+        <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
       </header>
       <div className="flex-1 overflow-y-auto px-6 py-4">
         <div className="relative mb-4">

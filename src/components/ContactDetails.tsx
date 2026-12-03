@@ -1,7 +1,6 @@
 import { ArrowLeft, BookOpen, Check, X, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Contact, getInitials } from "../types";
-import { BookkeepingLogo } from "./BookkeepingLogo";
 import { contactsApi } from "../lib/api";
 
 interface ContactDetailsProps {
@@ -75,7 +74,7 @@ export function ContactDetails({
           <ArrowLeft className="w-5 h-5 text-gray-700 dark:text-foreground" />
         </button>
         <h2 className="text-gray-900 dark:text-foreground font-semibold flex-1 text-center">Contact Details</h2>
-        <BookkeepingLogo compact />
+        <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
       </header>
 
       {/* Content */}

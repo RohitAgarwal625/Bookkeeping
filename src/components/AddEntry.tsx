@@ -2,7 +2,6 @@ import { ArrowLeft, ExternalLink, Search, X, CheckCircle, Info, BookOpen, Loader
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { Contact, getInitials, Transaction } from "../types";
-import { BookkeepingLogo } from "./BookkeepingLogo";
 import { lookupPiTransaction, trimPiAmount, PI_NETWORK } from "../lib/piBlockchain";
 import { openPiWalletLink } from "../lib/piWalletPay";
 
@@ -55,6 +54,8 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
   const [time, setTime] = useState("");
   const [txHash, setTxHash] = useState("");
   const [note, setNote] = useState("");
+  // The memo shown came from the blockchain (not typed): cleared when the transaction ID changes.
+  const noteFromChain = useRef(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
@@ -144,7 +145,11 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
         setDate(local.date);
         setTime(local.time);
       }
-      setNote(res.memo ? res.memo.slice(0, 100) : "");
+      // Pre-fill the blockchain memo (still editable); keep what the user typed when there's none.
+      if (res.memo) {
+        setNote(res.memo.slice(0, 100));
+        noteFromChain.current = true;
+      }
 
       const direction = match.type === "credit" ? `Received from ${contactName}` : `Sent to ${contactName}`;
       if (myKey) {
@@ -361,7 +366,7 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
           <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
         </button>
         <h2 className="text-gray-900 dark:text-foreground flex-1 text-center font-bold text-lg">Manual Transaction</h2>
-        <BookkeepingLogo compact />
+        <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
       </header>
 
       {/* Scrollable Content */}
@@ -476,7 +481,7 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
                   setTxHash(val);
                   // Auto-filled fields come only from verification: clear them when the ID changes.
                   setAmount("");
-                  setNote("");
+                  if (noteFromChain.current) { setNote(""); noteFromChain.current = false; }
                   setTransactionType(null);
                   setDate("");
                   setTime("");
@@ -646,11 +651,8 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
             </div>
             <textarea
               value={note}
-              onChange={(e) => setNote(e.target.value.slice(0, 100))}
+              onChange={(e) => { setNote(e.target.value.slice(0, 100)); noteFromChain.current = false; }}
               maxLength={100}
-              readOnly
-              disabled
-              style={{ opacity: 0.6, cursor: "not-allowed" }}
               placeholder="Add a note or description..."
               rows={3}
               className="w-full px-4 py-3 bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-[#592C16] dark:focus:ring-[#8A532B] focus:border-transparent resize-none transition-all text-sm"

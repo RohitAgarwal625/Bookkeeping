@@ -15,7 +15,10 @@ interface ReportsAnalyticsProps {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** ISO range for the selected period: last 7 / 30 days, or the custom local dates (inclusive). */
+/**
+ * ISO range for the selected period, in UTC: Weekly = this week from Monday 00:00 UTC to now,
+ * Monthly = this month from the 1st 00:00 UTC to now; Custom = the picked local dates (inclusive).
+ */
 function periodRange(
   filter: "week" | "month" | "custom",
   fromDate: string,
@@ -29,11 +32,12 @@ function periodRange(
     if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) return null;
     return { from: start.toISOString(), to: end.toISOString() };
   }
-  const now = Date.now();
-  return {
-    from: new Date(now - (filter === "week" ? 7 : 30) * DAY_MS).toISOString(),
-    to: new Date(now).toISOString(),
-  };
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const from = filter === "week"
+    ? todayUtc - ((now.getUTCDay() + 6) % 7) * DAY_MS // back to Monday (getUTCDay: 0 = Sunday)
+    : Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  return { from: new Date(from).toISOString(), to: now.toISOString() };
 }
 
 export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contacts = [], refreshKey }: ReportsAnalyticsProps) {

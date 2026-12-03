@@ -21,7 +21,6 @@ import { ApiError } from "../lib/api";
 import { Switch } from "./ui/switch";
 import { useDarkMode } from "../contexts/DarkModeContext";
 import { checkPiAccountExists, cleanWalletInput, isPiPublicKey, PI_NETWORK } from "../lib/piBlockchain";
-import { BookkeepingLogo } from "./BookkeepingLogo";
 import { getInitials } from "../types";
 
 interface SettingsProps {
@@ -298,7 +297,7 @@ export function Settings({
           </button>
           <h1 className="text-xl font-bold text-gray-900 dark:text-foreground flex-1 text-center">Profile</h1>
           <div className="flex-shrink-0">
-            <BookkeepingLogo compact />
+            <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
           </div>
         </header>
 
@@ -569,7 +568,7 @@ export function Settings({
           </button>
           <h1 className="text-xl font-bold text-gray-900 dark:text-foreground flex-1 text-center">FAQs</h1>
           <div className="flex-shrink-0">
-            <BookkeepingLogo compact />
+            <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
           </div>
         </header>
 
@@ -655,7 +654,7 @@ export function Settings({
           </button>
           <h1 className="text-base font-bold text-gray-900 dark:text-foreground flex-1 text-center">About Us</h1>
           <div className="flex-shrink-0">
-            <BookkeepingLogo compact />
+            <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
           </div>
         </header>
 
@@ -726,7 +725,7 @@ export function Settings({
         <div className="w-10 flex-shrink-0" />
         <h1 className="text-xl font-bold text-gray-900 dark:text-foreground flex-1 text-center">Settings</h1>
         <div className="flex-shrink-0">
-          <BookkeepingLogo compact />
+          <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
         </div>
       </header>
 

@@ -3,9 +3,11 @@ import logo from "../assets/favicon.svg";
 interface BookkeepingLogoProps {
   compact?: boolean;
   large?: boolean;
+  /** Home header: the compact logo, very slightly bigger. */
+  bigger?: boolean;
 }
 
-export function BookkeepingLogo({ compact = false, large = false }: BookkeepingLogoProps) {
+export function BookkeepingLogo({ compact = false, large = false, bigger = false }: BookkeepingLogoProps) {
   if (large) {
     return (
       <img
@@ -19,7 +21,7 @@ export function BookkeepingLogo({ compact = false, large = false }: BookkeepingL
     <img
       src={logo}
       alt="Bookkeeping"
-      className={compact ? "w-10 h-10 relative left-3 object-contain flex-shrink-0" : "w-20 h-20 object-contain drop-shadow-md"}
+      className={compact ? `${bigger ? "w-11 h-11" : "w-10 h-10"} relative left-3 object-contain flex-shrink-0` : "w-20 h-20 object-contain drop-shadow-md"}
     />
   );
 }
