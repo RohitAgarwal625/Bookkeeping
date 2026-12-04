@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { BookkeepingLogo } from "./BookkeepingLogo";
 import { fetchPiBalance } from "../lib/piBlockchain";
+import { useDarkMode } from "../contexts/DarkModeContext";
 
 interface BalancePressLogoProps {
   /** Wallet whose live Pi balance is shown while the logo is pressed ("" = none saved). */
@@ -39,6 +40,7 @@ export function BalancePressLogo({ walletAddress, getAnchorRect, bigger }: Balan
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [state, setState] = useState<BalanceState>({ status: "loading" });
   const pressId = useRef(0);
+  const { isDarkMode } = useDarkMode();
   const address = walletAddress.trim();
 
   const show = () => {
@@ -83,18 +85,23 @@ export function BalancePressLogo({ walletAddress, getAnchorRect, bigger }: Balan
         animation: "balance-pop 0.15s ease-out both",
       }}
     >
-      <p
-        className="font-bold"
-        style={{
-          fontSize: "clamp(1.75rem, 9vw, 2.25rem)",
-          wordBreak: "break-all",
-          // Neon orange number with its own halo
-          color: "#FF6A00",
-          textShadow: "0 0 4px rgba(255,106,0,0.9), 0 0 12px rgba(255,106,0,0.7), 0 0 24px rgba(255,106,0,0.5)",
-        }}
-      >
-        {text}
-      </p>
+      <div style={{ width: "100%", containerType: "inline-size" }}>
+        <p
+          className="font-bold"
+          style={{
+            // One line always: shrinks as digits grow before/after the decimal point (bold digit ≈ 0.6em)
+            fontSize: `min(2.25rem, calc(100cqw / ${(Math.max(text.length, 1) * 0.6).toFixed(2)}))`,
+            whiteSpace: "nowrap",
+            // Number with its own halo: neon orange in dark mode, terracotta (the border colour) in light mode
+            color: isDarkMode ? "#FF6A00" : "#E2725B",
+            textShadow: isDarkMode
+              ? "0 0 4px rgba(255,106,0,0.9), 0 0 12px rgba(255,106,0,0.7), 0 0 24px rgba(255,106,0,0.5)"
+              : "0 0 4px rgba(226,114,91,0.9), 0 0 12px rgba(226,114,91,0.7), 0 0 24px rgba(226,114,91,0.5)",
+          }}
+        >
+          {text}
+        </p>
+      </div>
     </div>
   );
 
