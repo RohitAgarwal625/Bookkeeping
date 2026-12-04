@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type MutableRefObject } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, type MutableRefObject, type RefObject } from "react";
 import { Wallet, History } from "lucide-react";
 import penFeatherIcon from "./assets/penfeathericon.png";
 import bookLogo from "./assets/logo.svg";
@@ -76,10 +76,38 @@ function GuestModal({ onConnect, onDismiss }: { onConnect: () => void; onDismiss
   );
 }
 
-function LoginLogoTitle() {
+/**
+ * Landing book logo, centred, sized so each edge sits halfway between the pill buttons' edge
+ * (this box is as wide as the pills) and the B / G of the BOOKKEEPING title.
+ */
+function LoginBookLogo({ titleRef }: { titleRef: RefObject<HTMLHeadingElement | null> }) {
+  const [titleWidth, setTitleWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    // offsetWidth ignores the title's zoom animation (a transform), so this is its final width.
+    const measure = () => setTitleWidth(el.offsetWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    void document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [titleRef]);
+  return (
+    <img
+      src={bookLogo}
+      alt="Bookkeeping Logo"
+      style={{ width: `calc((100% + ${titleWidth}px) / 2)`, height: "auto" }}
+      className="object-contain drop-shadow-md logo-title-container"
+    />
+  );
+}
+
+function LoginLogoTitle({ titleRef }: { titleRef: RefObject<HTMLHeadingElement | null> }) {
   return (
     <div className="logo-title-container" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
       <h1
+        ref={titleRef}
         className="text-gray-900 dark:text-foreground text-center"
         style={{ fontFamily: "'Dancing Script', cursive", fontSize: "2.35rem", fontWeight: 700, lineHeight: 1.1 }}
       >
@@ -255,14 +283,21 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   // Home bell: newest in-app payments, polled every 15 s while Home is open (and on a pull).
   const latestPayments = useLatestPayments(currentScreen === "dashboard" && bk.isAuthenticated && !isGuest, 15000, 5, refreshNonce);
   // Pull down on any signed-in screen: reload contacts and totals (which also reloads Home's
-  // recent transactions and History), then the screens' own data. Off on login and for guests.
+  // recent transactions and History), then the screens' own data. On the landing page it reloads the page; off for guests.
   pullRefreshRef.current =
     bk.isAuthenticated && !isGuest && currentScreen !== "login"
       ? async () => {
           setRefreshNonce((n) => n + 1);
           await bk.refreshAll();
         }
-      : null;
+      : currentScreen === "login"
+        ? async () => {
+            // Landing page: nothing to reload but the page itself (also reloads the Pi SDK).
+            window.location.reload();
+          }
+        : null;
+  // Landing page: the BOOKKEEPING title, measured to size the book logo above it.
+  const loginTitleRef = useRef<HTMLHeadingElement>(null);
 
   const handleNavigateToCustomerLedger = (customerName: string, contactId?: string, newTransactions?: Transaction[]) => {
     setSelectedCustomer(customerName);
@@ -876,17 +911,12 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
 
         {/* Section 1: Large Logo at top with spacing */}
         <div style={{ paddingTop: "6vh", display: "flex", justifyContent: "center", width: "100%" }}>
-          <img
-            src={bookLogo}
-            alt="Bookkeeping Logo"
-            style={{ width: "100%", height: "auto" }}
-            className="object-contain drop-shadow-md logo-title-container"
-          />
+          <LoginBookLogo titleRef={loginTitleRef} />
         </div>
 
         {/* Section 2: Title + Tagline — vertically centered in remaining space */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%" }}>
-          <LoginLogoTitle />
+          <LoginLogoTitle titleRef={loginTitleRef} />
           {/* Tagline */}
           <div style={{ marginTop: "16px", display: "flex", flexDirection: "column", alignItems: "center" }}>
             <p className="text-black dark:text-gray-400" style={{ fontSize: "1.45rem", fontFamily: "'Dancing Script', cursive", fontWeight: 600 }}>
@@ -914,13 +944,9 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
               id="btn-pi-sign-in"
               onClick={() => void handlePiSignIn()}
               disabled={piSignInLoading}
-              className="w-full py-4 px-6 rounded-full text-white font-bold text-lg shadow-lg hover:shadow-xl transition-shadow duration-300 disabled:opacity-60 flex items-center justify-center gap-3"
+              className="w-full py-4 px-6 rounded-full text-white font-bold text-lg shadow-lg hover:shadow-xl transition-shadow duration-300 disabled:opacity-60"
               style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
             >
-              {/* Pi symbol */}
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <text x="12" y="13" textAnchor="middle" dominantBaseline="central" fill="white" fontSize="20" fontWeight="bold" fontFamily="serif">π</text>
-              </svg>
               {piSignInLoading ? "Connecting…" : "Connect via Pi"}
             </button>
             <button
