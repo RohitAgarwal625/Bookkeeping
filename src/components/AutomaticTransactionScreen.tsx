@@ -456,7 +456,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
               <div className="flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-[#592C16] dark:text-[#EFC8AC] flex-shrink-0" />
                 <p className="text-xs text-gray-600 dark:text-muted-foreground">
-                  You have used all {fetchLimit} automatic fetches. You can still add transactions manually via Manual Transaction.
+                  You've used all your free new-user credits for Automatic Fetch. You can still add transactions one by one for free using the Manual option, or get {fetchLimit} more credits for just 1 Pi.
                 </p>
               </div>
             </div>
