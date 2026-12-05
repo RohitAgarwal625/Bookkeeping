@@ -140,6 +140,8 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   const contacts = bk.isAuthenticated ? bk.contacts : localContacts;
   const [newContactId, setNewContactId] = useState<string | null>(null);
   const [selectedContactDetails, setSelectedContactDetails] = useState<Contact | null>(null);
+  // Open Ledger was opened from Contact Details: its back arrow returns there (otherwise Home).
+  const [ledgerFromContactDetails, setLedgerFromContactDetails] = useState(false);
   const [showPayModal, setShowPayModal] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
@@ -306,6 +308,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   const handleNavigateToCustomerLedger = (customerName: string, contactId?: string, newTransactions?: Transaction[]) => {
     setSelectedCustomer(customerName);
     setFocusTransactionId(undefined);
+    setLedgerFromContactDetails(false);
     // Callers that pass only a name (Pay, Dashboard): find the contact so the ledger loads from the server.
     setSelectedContactId(contactId ?? contacts.find((c) => normalizeContactName(c.name) === normalizeContactName(customerName))?.id);
     if (newTransactions && newTransactions.length > 0) {
@@ -669,7 +672,10 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
             setSelectedContactDetails(updated);
             return true;
           }}
-          onNavigateToLedger={handleNavigateToCustomerLedger}
+          onNavigateToLedger={(customerName, contactId) => {
+            handleNavigateToCustomerLedger(customerName, contactId);
+            setLedgerFromContactDetails(true);
+          }}
           onDelete={(contactId) => {
             setLocalContacts((prev) => prev.filter((c) => c.id !== contactId));
             if (bk.isAuthenticated) void bk.refreshContacts();
@@ -767,6 +773,11 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
               delete next[selectedCustomer];
               return next;
             });
+            if (ledgerFromContactDetails && selectedContactDetails) {
+              setLedgerFromContactDetails(false);
+              setCurrentScreen("contactDetails");
+              return;
+            }
             handleBackToDashboard();
           }}
         />
