@@ -457,7 +457,7 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
   return (
     <div className="size-full flex flex-col bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]">
       {/* Top Bar */}
-      <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm px-6 py-4 flex justify-between items-center border-b border-transparent dark:border-border">
+      <header style={{ position: "sticky", top: 0, zIndex: 40 }} className="bg-white dark:bg-card shadow-sm px-6 py-4 flex justify-between items-center border-b border-transparent dark:border-border">
         <button
           onClick={onBack}
           className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors"
@@ -477,7 +477,8 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
           {/* 1. Pioneer */}
           <div className="mb-4" ref={nameInputRef}>
             <label className="block text-gray-700 dark:text-foreground text-sm mb-2">Pioneer</label>
-            <div className="relative z-50">
+            {/* z-10 (not z-50): keeps the dropdown over the fields below but under the sticky header. */}
+            <div className="relative z-10">
               {selectedCustomer ? (
                 <div className="flex items-center justify-between px-4 py-3 bg-[#F5EDE6] dark:bg-[#8A532B]/20 border border-[#592C16]/20 dark:border-[#8A532B]/40 rounded-xl">
                   <div className="flex items-center gap-2">
