@@ -801,8 +801,10 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
       {/* "Paying to" card + Pay button: only once a valid amount (> 0) is entered */}
       {hasAmount && (
       <div className="flex-shrink-0 relative z-30">
+        {/* Same white panel as the Fetching for + Fetch bar on Automatic Transaction */}
         <div
           style={{ paddingBottom: "32px", paddingTop: "12px", paddingLeft: "20px", paddingRight: "20px" }}
+          className="bg-white/90 dark:bg-background/90 backdrop-blur-xl shadow-[0_-8px_32px_rgba(0,0,0,0.07)] dark:shadow-[0_-8px_32px_rgba(0,0,0,0.4)] rounded-t-3xl"
         >
           <div className="mb-4 bg-white dark:bg-card rounded-2xl shadow-md dark:border dark:border-border p-4 flex items-center justify-between">
             <div className="flex items-center gap-3 min-w-0">
