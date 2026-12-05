@@ -313,7 +313,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
                   : label === "Transactions Found"
                   ? "text-[#B55A38] font-bold text-xl"
                   : label === "Skipped"
-                  ? "text-gray-400 dark:text-muted-foreground"
+                  ? "text-gray-400 dark:text-muted-foreground font-bold text-lg"
                   : "text-gray-900 dark:text-foreground"
                 }`}>{value}</span>
             </div>
@@ -322,7 +322,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
 
         {!saveError && (
           <p className="text-gray-500 dark:text-muted-foreground text-sm text-center mb-4 max-w-sm">
-            <span className="text-gray-400 dark:text-muted-foreground text-base font-bold">{skipped}</span> transaction{skipped === 1 ? " was" : "s were"} skipped to avoid duplication, as {skipped === 1 ? "it was" : "they were"} already recorded in the ledger previously.
+            <span className="text-gray-400 dark:text-muted-foreground text-lg font-bold">{skipped}</span> transaction{skipped === 1 ? " was" : "s were"} skipped to avoid duplication, as {skipped === 1 ? "it was" : "they were"} already recorded in the ledger previously.
           </p>
         )}
 
