@@ -535,7 +535,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           onOpenSettings={() => handleNavigate("settings")}
           onSaveScanned={async (contactId, scanned) => {
             if (!bk.isAuthenticated) throw new Error("Please sign in with Pi to save these entries to your ledger.");
-            return bk.importScannedTransactions(
+            const saved = await bk.importScannedTransactions(
               contactId,
               scanned
                 .filter((tx) => tx.chainPaymentId && tx.chainTimestamp)
@@ -546,9 +546,15 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
                   type: tx.type,
                   timestamp: tx.chainTimestamp as string,
                   txHash: tx.chainTxHash,
-                }))
+                })),
+              true
             );
+            // A fetch counts only when it added at least one entry. A failed count doesn't undo the save.
+            if (saved.added > 0) await bk.countAutomaticFetch().catch(() => {});
+            return saved;
           }}
+          fetchesLeft={bk.user ? Math.max(0, (bk.user.automaticFetchLimit ?? 25) - (bk.user.automaticFetches ?? 0)) : undefined}
+          fetchLimit={bk.user?.automaticFetchLimit ?? 25}
           onNavigateToLedger={(customerName, contactId, newTransactions) => {
             handleNavigateToCustomerLedger(customerName, contactId, newTransactions);
           }}

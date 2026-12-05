@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { serializeUser } from "../lib/serializers";
+import { AUTOMATIC_FETCH_LIMIT, sendAutomaticFetchLimitReached } from "../lib/limits";
 import { config } from "../lib/config";
 import { ledgerLockKey, normalizeAddress } from "../lib/paymentIntents";
 import { lockKeys, LOCKED_TX_OPTIONS } from "./transactions.controller";
@@ -279,6 +280,35 @@ export async function logout(
   try {
     await prisma.session.deleteMany({ where: { id: req.sessionId!, userId: req.user!.id } });
     res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * POST /api/users/me/automatic-fetches
+ * Counts one Automatic fetch. The Automatic Transaction screen calls it once per scan, after
+ * the scan's entries are saved, and only when the scan added at least one entry (a scan that
+ * adds 0 is free). Counted atomically: never past AUTOMATIC_FETCH_LIMIT, even with two scans
+ * finishing at once. At the limit → 403 AUTOMATIC_FETCH_LIMIT. 200 { user } with the new count.
+ */
+export async function countAutomaticFetch(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = req.user!.id;
+    const { count } = await prisma.user.updateMany({
+      where: { id: userId, automaticFetches: { lt: AUTOMATIC_FETCH_LIMIT } },
+      data: { automaticFetches: { increment: 1 } },
+    });
+    if (count === 0) {
+      sendAutomaticFetchLimitReached(res);
+      return;
+    }
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    res.status(200).json({ user: serializeUser(user) });
   } catch (err) {
     next(err);
   }

@@ -151,6 +151,9 @@ export const usersApi = {
       method: "PUT",
       body: JSON.stringify(confirmReset ? { walletPublicKey, confirmReset: true } : { walletPublicKey }),
     }),
+  /** Count one Automatic fetch (a scan that added at least one entry). 403 AUTOMATIC_FETCH_LIMIT at the limit. */
+  countAutomaticFetch: () =>
+    request<{ user: User }>(`/api/users/me/automatic-fetches`, { method: "POST" }),
 };
 
 // --- Contacts ---
@@ -201,10 +204,11 @@ export const transactionsApi = {
       { method: "POST", body: JSON.stringify(input) }
     ),
   /** Save Automatic-scan entries for one contact (max 100 per call); already-saved payments are skipped. */
-  importScanned: (contactId: string, entries: ImportTransactionEntry[]) =>
+  /** automatic: true from the Automatic Transaction screen (refused once all fetches are used); Auto Sync leaves it out. */
+  importScanned: (contactId: string, entries: ImportTransactionEntry[], automatic = false) =>
     request<ImportTransactionsResponse>(`/api/transactions/import`, {
       method: "POST",
-      body: JSON.stringify({ contactId, entries }),
+      body: JSON.stringify(automatic ? { contactId, entries, automatic: true } : { contactId, entries }),
     }),
   get: (id: string) =>
     request<{ transaction: Transaction }>(`/api/transactions/${id}`),

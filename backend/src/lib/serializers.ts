@@ -1,4 +1,5 @@
 import type { Contact, PaymentIntent, Transaction, User } from "@prisma/client";
+import { AUTOMATIC_FETCH_LIMIT } from "./limits";
 
 /**
  * Serializers convert Prisma models into API responses.
@@ -15,6 +16,8 @@ export function serializeUser(user: User) {
     displayName: user.displayName,
     walletPublicKey: user.walletPublicKey,
     walletAddressSaves: user.walletAddressSaves,
+    automaticFetches: user.automaticFetches,
+    automaticFetchLimit: AUTOMATIC_FETCH_LIMIT,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };

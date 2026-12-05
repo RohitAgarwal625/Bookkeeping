@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getMe, getOrCreateUser, logout, updateMyWallet, updateUser } from "../controllers/users.controller";
+import { countAutomaticFetch, getMe, getOrCreateUser, logout, updateMyWallet, updateUser } from "../controllers/users.controller";
 import { sessionAuth } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import { getUserSchema, updateUserSchema, updateWalletSchema } from "../schemas/user.schema";
@@ -16,6 +16,9 @@ router.put(
   validate(updateWalletSchema),
   updateMyWallet
 );
+
+// Authenticated: count one Automatic fetch (a scan that added at least one entry).
+router.post("/me/automatic-fetches", sessionAuth, writeLimiter, countAutomaticFetch);
 
 // Authenticated: the signed-in user (restores the session after a page reload).
 // Must stay above GET /:walletAddress, or "me" would be taken as a wallet address.

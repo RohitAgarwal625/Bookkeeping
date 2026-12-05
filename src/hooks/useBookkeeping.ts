@@ -178,14 +178,15 @@ export function useBookkeeping() {
   const importScannedTransactions = useCallback(
     async (
       contactId: string,
-      entries: ImportTransactionEntry[]
+      entries: ImportTransactionEntry[],
+      automatic = false
     ): Promise<ImportTransactionsResponse> => {
       const created: Transaction[] = [];
       let skipped = 0;
       let inApp = 0;
       try {
         for (let i = 0; i < entries.length; i += 100) {
-          const res = await transactionsApi.importScanned(contactId, entries.slice(i, i + 100));
+          const res = await transactionsApi.importScanned(contactId, entries.slice(i, i + 100), automatic);
           created.push(...res.transactions);
           skipped += res.skipped;
           inApp += res.inApp ?? 0;
@@ -197,6 +198,13 @@ export function useBookkeeping() {
     },
     [refreshContacts, refreshSummary]
   );
+
+  /** Count one Automatic fetch (a scan that added at least one entry) and keep the new count. Throws on failure. */
+  const countAutomaticFetch = useCallback(async () => {
+    const res = await usersApi.countAutomaticFetch();
+    setUser(res.user);
+    return res.user;
+  }, []);
 
   /** Save the user's own public Pi wallet address (Settings -> Profile). Throws on failure. */
   const updateWalletPublicKey = useCallback(async (walletPublicKey: string | null, confirmReset = false) => {
@@ -266,6 +274,7 @@ export function useBookkeeping() {
     updateContact,
     addTransaction,
     importScannedTransactions,
+    countAutomaticFetch,
     getLedger,
     updateTransactionNote,
     updateWalletPublicKey,

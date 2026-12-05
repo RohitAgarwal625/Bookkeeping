@@ -77,6 +77,9 @@ export const importTransactionsSchema = z.object({
       )
       .min(1)
       .max(100),
+    // true when sent by the Automatic Transaction screen (not Auto Sync): refused once the
+    // user has used all their automatic fetches.
+    automatic: z.boolean().optional(),
   }),
 });
 

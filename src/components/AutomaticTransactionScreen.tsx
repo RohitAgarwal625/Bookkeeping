@@ -13,6 +13,10 @@ interface AutomaticTransactionScreenProps {
   /** The signed-in user's own public Pi wallet address (Settings -> Profile). Required to scan. */
   userWalletAddress?: string;
   onOpenSettings?: () => void;
+  /** Automatic fetches the user has left (undefined when not signed in). At 0 the scan is closed. */
+  fetchesLeft?: number;
+  /** Automatic fetches allowed per user (25). */
+  fetchLimit?: number;
 }
 
 type Step = "selectContact" | "dateRange" | "scanning" | "summary";
@@ -27,7 +31,7 @@ const SCAN_MESSAGES = [
   "Finalizing...",
 ];
 
-export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedger, onSaveScanned, userWalletAddress, onOpenSettings }: AutomaticTransactionScreenProps) {
+export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedger, onSaveScanned, userWalletAddress, onOpenSettings, fetchesLeft, fetchLimit = 25 }: AutomaticTransactionScreenProps) {
   const [step, setStep] = useState<Step>("selectContact");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
@@ -111,6 +115,10 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
   // Execute real blockchain scan
   const handleStartScan = async () => {
     if (!selectedContact) return;
+    if (fetchesLeft === 0) {
+      toast.error(`You have used all ${fetchLimit} automatic fetches.`);
+      return;
+    }
     setScanMsgIndex(0);
     setScanResult(null);
     setScannedTransactions([]);
@@ -326,6 +334,12 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
           </p>
         )}
 
+        {fetchesLeft !== undefined && (
+          <p className={`text-xs text-center mb-4 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
+            <span className="font-bold">{fetchesLeft}</span> fetch{fetchesLeft === 1 ? "" : "es"} left
+          </p>
+        )}
+
         {/* Action Buttons */}
         <div className="w-full max-w-sm space-y-3 mt-auto pb-4">
           {(() => {
@@ -398,7 +412,9 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
     const maxTo = getMaxToDate(fromDate);
     const isValid = !!(fromDate && toDate && fromDate <= toDate && (!maxTo || toDate <= maxTo));
     // The scan keeps only payments between the user's wallet and the contact, so it needs the user's address.
-    const canFetch = isValid && !!userWalletAddress;
+    // A fetch counts only when it adds at least one entry; at 0 left the scan is closed.
+    const noFetchesLeft = fetchesLeft === 0;
+    const canFetch = isValid && !!userWalletAddress && !noFetchesLeft;
 
     return (
       <div style={{ minHeight: "100dvh", height: "100dvh", display: "flex", flexDirection: "column" }} className="bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]">
@@ -428,6 +444,16 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
                   <Settings className="w-4 h-4" />
                 </button>
               )}
+            </div>
+          )}
+          {noFetchesLeft && (
+            <div className="bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border rounded-2xl p-4">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-[#592C16] dark:text-[#EFC8AC] flex-shrink-0" />
+                <p className="text-xs text-gray-600 dark:text-muted-foreground">
+                  You have used all {fetchLimit} automatic fetches. You can still add transactions manually via Manual Transaction.
+                </p>
+              </div>
             </div>
           )}
           <div className="bg-white dark:bg-card rounded-2xl shadow-md dark:border dark:border-border p-6 md:p-7 space-y-8">
@@ -509,6 +535,12 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
                 </p>
               </div>
             </div>
+          )}
+
+          {fetchesLeft !== undefined && (
+            <p className={`text-xs text-center mb-3 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
+              <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
+            </p>
           )}
 
           <button

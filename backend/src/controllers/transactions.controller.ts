@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { serializeTransaction } from "../lib/serializers";
+import { AUTOMATIC_FETCH_LIMIT, sendAutomaticFetchLimitReached } from "../lib/limits";
 
 /**
  * POST /api/transactions
@@ -175,10 +176,23 @@ export async function importTransactions(
 ): Promise<void> {
   try {
     const userId = req.user!.id;
-    const { contactId, entries } = req.body as {
+    const { contactId, entries, automatic } = req.body as {
       contactId: string;
       entries: ImportEntry[];
+      automatic?: boolean;
     };
+
+    // An Automatic Transaction scan can't save once all automatic fetches are used.
+    if (automatic === true) {
+      const { automaticFetches } = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { automaticFetches: true },
+      });
+      if (automaticFetches >= AUTOMATIC_FETCH_LIMIT) {
+        sendAutomaticFetchLimitReached(res);
+        return;
+      }
+    }
 
     const contact = await prisma.contact.findFirst({
       where: { id: contactId, userId },

@@ -24,6 +24,10 @@ export interface User {
   walletPublicKey: string | null;
   /** New wallet addresses saved so far (first entry = 1); at 2 further changes are refused. */
   walletAddressSaves: number;
+  /** Automatic fetches used (scans that added at least one entry); lifetime, never reset. */
+  automaticFetches: number;
+  /** Automatic fetches allowed per user (25). */
+  automaticFetchLimit: number;
   createdAt: string;
   updatedAt: string;
 }
