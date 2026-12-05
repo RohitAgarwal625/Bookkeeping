@@ -328,43 +328,67 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
 
         {/* Action Buttons */}
         <div className="w-full max-w-sm space-y-3 mt-auto pb-4">
-          <button
-            onClick={() => {
+          {(() => {
+            // Nothing added: Adjust Date Range is the primary action on top, Open Ledger below it (same size, secondary).
+            const noneAdded = !saveError && added === 0;
+            const openLedger = () => {
               // Already saved above; this only opens the ledger, highlighting the new rows.
               onNavigateToLedger(
                 selectedContact?.name ?? "",
                 selectedContact?.id,
                 (saveResult?.transactions ?? []).map((t) => ({ ...t, isNew: true }))
               );
-            }}
-            className="w-full py-4 rounded-2xl font-bold text-white text-base flex items-center justify-center gap-2"
-            style={{
-              background: "linear-gradient(to right, #592C16, #7B3D1E)",
-              boxShadow: "0 6px 24px rgba(89, 44, 22, 0.4)",
-            }}
-          >
-            Open Ledger
-            <BookOpen className="w-5 h-5" />
-          </button>
+            };
+            if (noneAdded) {
+              return (
+                <>
+                  <button
+                    onClick={() => setStep("dateRange")}
+                    className="w-full py-4 rounded-2xl font-bold text-white text-base flex items-center justify-center gap-2"
+                    style={{
+                      background: "linear-gradient(to right, #592C16, #8A532B)",
+                      boxShadow: "0 6px 24px rgba(89, 44, 22, 0.4)",
+                    }}
+                  >
+                    <RefreshCw className="w-5 h-5" />
+                    Adjust Date Range
+                  </button>
+                  <button
+                    onClick={openLedger}
+                    className="w-full py-4 rounded-2xl font-bold text-base text-gray-600 dark:text-muted-foreground bg-gray-100 dark:bg-secondary hover:bg-gray-200 transition-colors flex items-center justify-center gap-2"
+                  >
+                    Open Ledger
+                    <BookOpen className="w-5 h-5" />
+                  </button>
+                </>
+              );
+            }
+            return (
+              <>
+                <button
+                  onClick={openLedger}
+                  className="w-full py-4 rounded-2xl font-bold text-white text-base flex items-center justify-center gap-2"
+                  style={{
+                    background: "linear-gradient(to right, #592C16, #7B3D1E)",
+                    boxShadow: "0 6px 24px rgba(89, 44, 22, 0.4)",
+                  }}
+                >
+                  Open Ledger
+                  <BookOpen className="w-5 h-5" />
+                </button>
 
-          {saveError ? (
-            <button
-              onClick={handleStartScan}
-              className="w-full py-3 rounded-2xl font-semibold text-sm text-gray-600 dark:text-muted-foreground bg-gray-100 dark:bg-secondary hover:bg-gray-200 transition-colors flex items-center justify-center gap-2"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Try Again
-            </button>
-          ) : added === 0 && (
-            <button
-              onClick={() => setStep("dateRange")}
-              // No transactions in the dates: same size as Open Ledger (same gray style).
-              className={`w-full rounded-2xl text-gray-600 dark:text-muted-foreground bg-gray-100 dark:bg-secondary hover:bg-gray-200 transition-colors flex items-center justify-center gap-2 ${count === 0 ? "py-4 font-bold text-base" : "py-3 font-semibold text-sm"}`}
-            >
-              <RefreshCw className={count === 0 ? "w-5 h-5" : "w-4 h-4"} />
-              Adjust Date Range
-            </button>
-          )}
+                {saveError && (
+                  <button
+                    onClick={handleStartScan}
+                    className="w-full py-3 rounded-2xl font-semibold text-sm text-gray-600 dark:text-muted-foreground bg-gray-100 dark:bg-secondary hover:bg-gray-200 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    Try Again
+                  </button>
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
     );
