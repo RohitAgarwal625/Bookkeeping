@@ -22,7 +22,7 @@ export interface User {
   displayName: string;
   /** The user's own public Pi wallet address (G...), entered in Settings. Pi doesn't share it with apps. */
   walletPublicKey: string | null;
-  /** New wallet addresses saved so far (first entry = 1); at 2 further changes are refused. */
+  /** New wallet addresses saved so far (first entry = 1); at 3 further changes are refused. */
   walletAddressSaves: number;
   /** Automatic fetches used (scans that added at least one entry); lifetime, never reset. */
   automaticFetches: number;

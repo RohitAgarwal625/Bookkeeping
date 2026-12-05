@@ -104,13 +104,13 @@ function sendWalletAlreadyUsed(res: Response): void {
   });
 }
 
-/** Saves of a new wallet address allowed per user: the first entry plus one change. */
-const WALLET_SAVE_LIMIT = 2;
+/** Saves of a new wallet address allowed per user: the first entry plus two changes. */
+const WALLET_SAVE_LIMIT = 3;
 
 function sendWalletLimitReached(res: Response): void {
   res.status(409).json({
     error: "WALLET_CHANGE_LIMIT",
-    message: "You have exceeded the limit.",
+    message: "You have reached the limit.",
   });
 }
 

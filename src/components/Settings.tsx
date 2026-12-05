@@ -36,7 +36,7 @@ interface SettingsProps {
   onOpenPremiumModal?: () => void;
   /** Saves the user's own public Pi wallet address; throws with a readable message on failure. */
   onSaveWalletAddress?: (address: string, confirmReset?: boolean) => Promise<void>;
-  /** New wallet addresses saved so far (first entry = 1). At 2 the pencil says the limit is reached. */
+  /** New wallet addresses saved so far (first entry = 1). At 3 the pencil says the limit is reached. */
   walletAddressSaves?: number;
   /** Display Name saved on the backend (null/undefined when not loaded). */
   savedDisplayName?: string | null;
@@ -44,8 +44,8 @@ interface SettingsProps {
   onSaveDisplayName?: (name: string) => Promise<void>;
 }
 
-/** Saves of a new wallet address allowed: the first entry plus one change (matches the backend). */
-const WALLET_SAVE_LIMIT = 2;
+/** Saves of a new wallet address allowed: the first entry plus two changes (matches the backend). */
+const WALLET_SAVE_LIMIT = 3;
 
 const faqData = [
   {
@@ -161,9 +161,9 @@ export function Settings({
       return;
     }
     if (piWalletAddress) {
-      // The first entry plus one change: a third address is refused (the backend enforces it too).
+      // The first entry plus two changes: a fourth address is refused (the backend enforces it too).
       if (walletAddressSaves >= WALLET_SAVE_LIMIT) {
-        toast.error("You have exceeded the limit.");
+        toast.error("You have reached the limit.");
         return;
       }
       setShowWalletChangeWarning(true);
@@ -228,7 +228,7 @@ export function Settings({
         // Each wallet address can belong to only one account.
         setWalletError("This wallet address is already linked to another account.");
       } else if (err instanceof ApiError && err.code === "WALLET_CHANGE_LIMIT") {
-        setWalletError("You have exceeded the limit.");
+        setWalletError("You have reached the limit.");
       } else {
         setWalletError(err instanceof Error ? err.message : "Couldn't save the wallet address. Please try again.");
       }

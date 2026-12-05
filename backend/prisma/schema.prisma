@@ -32,7 +32,7 @@ model User {
   // created before it are hidden from their History and never write rows into their ledger.
   ledgerResetAt   DateTime?
   // How many times the user has saved a new walletPublicKey (the first entry counts as 1, each
-  // change to a different address adds 1). At WALLET_SAVE_LIMIT (2) further saves are refused.
+  // change to a different address adds 1). At WALLET_SAVE_LIMIT (3) further saves are refused.
   walletAddressSaves Int        @default(0)
   // Automatic fetches that added at least one entry to the ledger (lifetime, never reset,
   // not even by a wallet change). At AUTOMATIC_FETCH_LIMIT (25) the Automatic scan is closed.
