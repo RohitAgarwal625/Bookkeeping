@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, type MutableRefObject, type RefObject } from "react";
+import { useState, useEffect, useRef, type MutableRefObject, type RefObject } from "react";
 import { Wallet, History } from "lucide-react";
 import penFeatherIcon from "./assets/penfeathericon.png";
 import bookLogo from "./assets/logo.svg";
@@ -82,7 +82,10 @@ function GuestModal({ onConnect, onDismiss }: { onConnect: () => void; onDismiss
  */
 function LoginBookLogo({ titleRef }: { titleRef: RefObject<HTMLHeadingElement | null> }) {
   const [titleWidth, setTitleWidth] = useState(0);
-  useLayoutEffect(() => {
+  // useEffect, not useLayoutEffect: the title is rendered after the logo, and its ref is only
+  // attached after this component's layout effects run (it was null there, so the width stayed 0
+  // and the logo showed at half the pill width).
+  useEffect(() => {
     const el = titleRef.current;
     if (!el) return;
     // offsetWidth ignores the title's zoom animation (a transform), so this is its final width.
