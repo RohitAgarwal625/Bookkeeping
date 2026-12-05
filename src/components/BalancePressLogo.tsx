@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookkeepingLogo } from "./BookkeepingLogo";
 import { fetchPiBalance } from "../lib/piBlockchain";
 import { useDarkMode } from "../contexts/DarkModeContext";
@@ -11,6 +11,8 @@ interface BalancePressLogoProps {
    * Debit/Credit card). Without it, or when it returns null, the pop-up is centred.
    */
   getAnchorRect?: () => DOMRect | null;
+  /** Called on press, before the pop-up shows: e.g. scroll the anchor element into view. */
+  onPress?: () => void;
   /** Very slightly bigger logo (Home header). */
   bigger?: boolean;
 }
@@ -35,7 +37,7 @@ function formatBalance(balance: string): string {
  * The compact Bookkeeping logo; while it is pressed, a pop-up shows only the wallet's live
  * Pi balance, covering the anchor element exactly (or centred). Releasing the press hides it.
  */
-export function BalancePressLogo({ walletAddress, getAnchorRect, bigger }: BalancePressLogoProps) {
+export function BalancePressLogo({ walletAddress, getAnchorRect, onPress, bigger }: BalancePressLogoProps) {
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [state, setState] = useState<BalanceState>({ status: "loading" });
@@ -44,6 +46,7 @@ export function BalancePressLogo({ walletAddress, getAnchorRect, bigger }: Balan
   const address = walletAddress.trim();
 
   const show = () => {
+    onPress?.();
     setRect(getAnchorRect?.() ?? null);
     setOpen(true);
     if (!address) return;
@@ -61,6 +64,25 @@ export function BalancePressLogo({ walletAddress, getAnchorRect, bigger }: Balan
     });
   };
   const hide = () => setOpen(false);
+
+  // While open, keep the pop-up on its anchor as the screen scrolls it into view (onPress).
+  const anchorRef = useRef(getAnchorRect);
+  anchorRef.current = getAnchorRect;
+  useEffect(() => {
+    if (!open || !anchorRef.current) return;
+    let frame = 0;
+    const follow = () => {
+      const next = anchorRef.current?.() ?? null;
+      setRect((prev) =>
+        prev && next && prev.top === next.top && prev.left === next.left && prev.width === next.width && prev.height === next.height
+          ? prev
+          : next
+      );
+      frame = window.requestAnimationFrame(follow);
+    };
+    frame = window.requestAnimationFrame(follow);
+    return () => window.cancelAnimationFrame(frame);
+  }, [open]);
 
   // Only the number: "…" while loading, "-" when there is no balance to show (no address,
   // wallet not on this network, or the network couldn't be reached).

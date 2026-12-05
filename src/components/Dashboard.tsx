@@ -92,6 +92,22 @@ export function Dashboard({
   const alertRef = useRef<HTMLDivElement>(null);
   // The Debit/Credit card: the balance pop-up covers it exactly while the logo is pressed.
   const balanceCardRef = useRef<HTMLDivElement>(null);
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Logo pressed: scroll the Debit/Credit card fully into view (below the sticky top bar, above
+  // the bottom nav); the pop-up follows it there.
+  const scrollBalanceCardIntoView = () => {
+    const card = balanceCardRef.current?.firstElementChild?.getBoundingClientRect();
+    if (!card) return;
+    const top = (topBarRef.current?.getBoundingClientRect().bottom ?? 0) + 8;
+    const bottom = window.innerHeight - 96;
+    const delta = card.top < top ? card.top - top : card.bottom > bottom ? Math.min(card.bottom - bottom, card.top - top) : 0;
+    if (delta === 0) return;
+    const box = scrollRef.current;
+    if (box && box.scrollHeight > box.clientHeight) box.scrollBy({ top: delta, behavior: "smooth" });
+    else window.scrollBy({ top: delta, behavior: "smooth" });
+  };
 
   useEffect(() => {
     if (!showBell) return;
@@ -197,7 +213,8 @@ export function Dashboard({
 
   return (
     <div className={`size-full flex flex-col ${isGuest ? "bg-background" : "bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]"} relative`}>
-      {/* Header */}
+      {/* Header (Welcome bar) and its bell dropdown: stuck to the top, they never scroll away */}
+      <div ref={topBarRef} style={{ position: "sticky", top: 0, zIndex: 30 }}>
       <header className={`${isGuest ? "bg-background border-b border-gray-100 dark:border-border" : "bg-white dark:bg-card shadow-sm border-b border-transparent dark:border-border"} px-6 py-4 flex justify-between items-center z-20 relative`}>
         <div>
           <p className="text-gray-500 dark:text-muted-foreground text-sm">Welcome,</p>
@@ -221,6 +238,7 @@ export function Dashboard({
             walletAddress={isGuest ? "" : userWalletAddress}
             bigger
             getAnchorRect={() => balanceCardRef.current?.firstElementChild?.getBoundingClientRect() ?? null}
+            onPress={scrollBalanceCardIntoView}
           />
         </div>
       </header>
@@ -289,9 +307,10 @@ export function Dashboard({
           </div>
         </div>
       )}
+      </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto px-6 py-6" style={{ paddingBottom: "111px" }}>
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6" style={{ paddingBottom: "111px" }}>
         {/* Balance Card — contains Add Pioneer & Add Transaction buttons */}
         <div ref={balanceCardRef}>
           <BalanceCard

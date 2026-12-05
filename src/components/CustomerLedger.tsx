@@ -112,6 +112,7 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
   // The logo's balance pop-up covers this Debit/Credit summary card exactly.
   const summaryCardRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const [newIndex, setNewIndex] = useState(0);
   const [flashId, setFlashId] = useState<string | null>(null);
   const jumpedToFirstNew = useRef(false);
@@ -301,11 +302,16 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
         <BalancePressLogo
           walletAddress={contactWalletAddress}
           getAnchorRect={() => summaryCardRef.current?.getBoundingClientRect() ?? null}
+          onPress={() => {
+            // Back to the top, so the summary card the pop-up covers is in view (the pop-up follows it).
+            scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+            if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
         />
       </header>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 pb-32">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6 pb-32">
         {/* Top Summary Card */}
         <div ref={summaryCardRef} className="bg-white dark:bg-card rounded-2xl shadow-lg dark:shadow-none dark:border dark:border-border p-8 mb-6 relative overflow-hidden">
           {/* Gradient border effect */}
