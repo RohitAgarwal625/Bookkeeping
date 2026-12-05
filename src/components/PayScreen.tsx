@@ -643,15 +643,16 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
         </div>
 
         {/* or */}
-        <div style={{ marginTop: "28px", marginBottom: "28px" }} className="flex items-center gap-3">
+        {/* Same gap above and below: field block (incl. message) → 24px → "or" → 24px → Pioneer label */}
+        <div style={{ marginTop: "24px", marginBottom: "24px" }} className="flex items-center gap-3 leading-none">
           <div className="flex-1 h-px bg-gray-100 dark:bg-border" />
-          <span className="text-sm font-medium text-gray-400 dark:text-muted-foreground">or</span>
+          <span className="text-sm leading-none font-medium text-gray-400 dark:text-muted-foreground">or</span>
           <div className="flex-1 h-px bg-gray-100 dark:bg-border" />
         </div>
 
         {/* Pioneer — searchbar + dropdown */}
         <div className="relative z-50">
-          <label className="block text-base font-semibold text-gray-700 dark:text-foreground mb-2">
+          <label className="block text-base leading-none font-semibold text-gray-700 dark:text-foreground mb-3">
             Pioneer
           </label>
           {/* Visually disabled when wallet is typed but not found in contacts */}
