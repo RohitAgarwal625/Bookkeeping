@@ -92,7 +92,8 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
   const recipientName = matchedContact?.name ?? "";
 
   // Pay requires: an address present + that address belongs to a saved contact + amount > 0
-  const canPay = isVerified && amount !== "" && Number(amount) > 0 && !isStarting;
+  const hasAmount = amount !== "" && Number(amount) > 0;
+  const canPay = isVerified && hasAmount && !isStarting;
 
   // ── Prefill from QR scan (drops into Public key, auto-fills Pioneer if saved) ──
   useEffect(() => {
@@ -583,11 +584,11 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
 
   // ── Payment Form (default) ─────────────────────────────────────────────
   return (
-    <div className="bg-background" style={{ minHeight: "100dvh", height: "100dvh", display: "flex", flexDirection: "column" }}>
+    <div className="bg-background" style={{ height: "100dvh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <Header onBack={onBack} />
 
-      {/* Scrollable content */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "32px 24px 220px" }}>
+      {/* Form content: fits the viewport, no scrolling */}
+      <div style={{ flex: 1, minHeight: 0, overflow: "hidden", padding: "24px 24px 0" }}>
         {/* Public key */}
         <div>
           <label className="block text-base font-semibold text-gray-700 dark:text-foreground mb-2">
@@ -713,12 +714,12 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
         </div>
 
         {/* Amount */}
-        <div style={{ marginTop: "36px" }}>
+        <div style={{ marginTop: "28px" }}>
           <label className="block text-base font-semibold text-gray-700 dark:text-foreground mb-4 text-center">
             Amount
           </label>
 
-          <div className="flex items-center justify-center w-full mb-8">
+          <div className="flex items-center justify-center w-full mb-6">
             <input
               type="number"
               value={amount}
@@ -761,38 +762,37 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
         </div>
       </div>
 
-      {/* Fixed Pay button container (no background card/panel behind it) */}
-      <div className="fixed bottom-0 left-0 right-0 z-30">
+      {/* "Paying to" card + Pay button: only once a valid amount (> 0) is entered */}
+      {hasAmount && (
+      <div className="flex-shrink-0 relative z-30">
         <div
-          style={{ paddingBottom: "48px", paddingTop: "16px", paddingLeft: "20px", paddingRight: "20px" }}
+          style={{ paddingBottom: "32px", paddingTop: "12px", paddingLeft: "20px", paddingRight: "20px" }}
         >
-          {(isVerified || amount) && (
-            <div className="mb-4 bg-white dark:bg-card rounded-2xl shadow-md dark:border dark:border-border p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3 min-w-0">
-                {isVerified ? (
-                  <div className="w-11 h-11 rounded-full flex items-center justify-center text-[#592C16] text-base font-bold shadow-md flex-shrink-0" style={{ background: "linear-gradient(to right, #F3E2D2, #EFC8AC)" }}>
-                    {getInitials(recipientName)}
-                  </div>
-                ) : (
-                  <div className="w-11 h-11 rounded-full bg-gray-100 dark:bg-secondary flex items-center justify-center flex-shrink-0">
-                    <Search className="w-5 h-5 text-gray-400 dark:text-muted-foreground" />
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p className="text-xs text-gray-500 dark:text-muted-foreground mb-0.5">Paying to</p>
-                  <p className="text-gray-900 dark:text-foreground font-semibold text-sm truncate">
-                    {recipientName || "Select recipient"}
-                  </p>
+          <div className="mb-4 bg-white dark:bg-card rounded-2xl shadow-md dark:border dark:border-border p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3 min-w-0">
+              {isVerified ? (
+                <div className="w-11 h-11 rounded-full flex items-center justify-center text-[#592C16] text-base font-bold shadow-md flex-shrink-0" style={{ background: "linear-gradient(to right, #F3E2D2, #EFC8AC)" }}>
+                  {getInitials(recipientName)}
                 </div>
-              </div>
-              <div className="text-right flex-shrink-0 pl-3">
-                <p className="text-xs text-gray-500 dark:text-muted-foreground mb-0.5">Amount</p>
-                <p className={`font-black text-lg leading-none ${amount ? "text-[#592C16] dark:text-[#EFC8AC]" : "text-gray-300 dark:text-muted-foreground"}`}>
-                  {amount ? `${amount} π` : "— π"}
+              ) : (
+                <div className="w-11 h-11 rounded-full bg-gray-100 dark:bg-secondary flex items-center justify-center flex-shrink-0">
+                  <Search className="w-5 h-5 text-gray-400 dark:text-muted-foreground" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs text-gray-500 dark:text-muted-foreground mb-0.5">Paying to</p>
+                <p className="text-gray-900 dark:text-foreground font-semibold text-sm truncate">
+                  {recipientName || "Select recipient"}
                 </p>
               </div>
             </div>
-          )}
+            <div className="text-right flex-shrink-0 pl-3">
+              <p className="text-xs text-gray-500 dark:text-muted-foreground mb-0.5">Amount</p>
+              <p className={`font-black text-lg leading-none ${amount ? "text-[#592C16] dark:text-[#EFC8AC]" : "text-gray-300 dark:text-muted-foreground"}`}>
+                {amount ? `${amount} π` : "— π"}
+              </p>
+            </div>
+          </div>
 
           {!isDropdownOpen && (
           <button
@@ -810,6 +810,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
           )}
         </div>
       </div>
+      )}
 
       {inviteName !== null && <InviteModal name={inviteName} onClose={() => setInviteName(null)} />}
 
