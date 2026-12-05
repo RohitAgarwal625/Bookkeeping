@@ -7,7 +7,7 @@ import { AddCustomer } from "./components/AddCustomer";
 import { CustomerLedger } from "./components/CustomerLedger";
 import { ReportsAnalytics } from "./components/ReportsAnalytics";
 import { Settings } from "./components/Settings";
-import { AddEntry } from "./components/AddEntry";
+import { AddEntry, hasManualEntryReturn } from "./components/AddEntry";
 import { MerchantDashboard } from "./components/MerchantDashboard";
 import { Toaster } from "./components/ui/sonner";
 import { toast } from "sonner";
@@ -173,7 +173,11 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   useEffect(() => {
     if (pendingPayResumed.current || !bk.sessionReady || !bk.user) return;
     pendingPayResumed.current = true;
-    if (!loadPendingWalletPayment()) return;
+    if (!loadPendingWalletPayment()) {
+      // Left Manual Transaction for "View Pi Transactions": reopen it (AddEntry restores the form).
+      if (hasManualEntryReturn()) window.setTimeout(() => setCurrentScreen("addEntry"), 0);
+      return;
+    }
     window.setTimeout(() => { setShowPayModal(false); setCurrentScreen("pay"); }, 0);
   }, [bk.sessionReady, bk.user]);
 

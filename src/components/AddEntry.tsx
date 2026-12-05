@@ -28,6 +28,62 @@ function toLocalDateTime(iso: string): { date: string; time: string } | null {
   };
 }
 
+// ── Come back to this screen after "View Pi Transactions" ───────────────
+// Leaving the app for the Pi Wallet can make the Pi Browser reload it (landing on Home).
+// The form is saved here before leaving; App.tsx reopens this screen when the marker is
+// present, and this screen restores the form. Cleared when the screen closes, or after 1 hour.
+const MANUAL_ENTRY_RETURN_KEY = "bk_manual_entry_return";
+const MANUAL_ENTRY_RETURN_MAX_AGE_MS = 60 * 60 * 1000;
+
+interface ManualEntryDraft {
+  savedAt: number;
+  contactId: string | null;
+  txHash: string;
+  note: string;
+  noteFromChain: boolean;
+  amount: string;
+  transactionType: "credit" | "debit" | null;
+  date: string;
+  time: string;
+}
+
+function saveManualEntryDraft(d: ManualEntryDraft): void {
+  try {
+    localStorage.setItem(MANUAL_ENTRY_RETURN_KEY, JSON.stringify(d));
+  } catch {
+    // Storage blocked: the app just opens on Home after a reload.
+  }
+}
+
+export function clearManualEntryReturn(): void {
+  try {
+    localStorage.removeItem(MANUAL_ENTRY_RETURN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** The saved form, or null when there is none, it is malformed, or it is older than 1 hour. */
+function loadManualEntryDraft(): ManualEntryDraft | null {
+  try {
+    const raw = localStorage.getItem(MANUAL_ENTRY_RETURN_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as ManualEntryDraft;
+    if (!d || typeof d.savedAt !== "number" || Date.now() - d.savedAt > MANUAL_ENTRY_RETURN_MAX_AGE_MS) {
+      clearManualEntryReturn();
+      return null;
+    }
+    return d;
+  } catch {
+    return null;
+  }
+}
+
+/** True when the user left for the Pi Wallet from Manual Transaction less than 1 hour ago. */
+export function hasManualEntryReturn(): boolean {
+  return loadManualEntryDraft() !== null;
+}
+
 interface AddEntryProps {
   onBack: () => void;
   /** contactId is the picked contact; timestamp (ISO, UTC) is set only when the user picked a date. */
@@ -66,6 +122,37 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
   const savedTransaction = useRef<Transaction | undefined>(undefined);
   const savedTimestamp = useRef<string | undefined>(undefined);
   const [txVerify, setTxVerify] = useState<TxVerifyState>({ status: "idle" });
+  // Back from the Pi Wallet after a reload: restore the saved form. The contact is
+  // picked once the contacts list has it (it can load after this screen opens).
+  const pendingDraft = useRef<ManualEntryDraft | null>(null);
+  useEffect(() => {
+    const draft = loadManualEntryDraft();
+    clearManualEntryReturn();
+    if (draft) {
+      pendingDraft.current = draft;
+      setTxHash(draft.txHash);
+      setNote(draft.note);
+      noteFromChain.current = draft.noteFromChain;
+      setAmount(draft.amount);
+      setTransactionType(draft.transactionType);
+      setDate(draft.date);
+      setTime(draft.time);
+    }
+    // Leaving this screen in the app (back, success): don't reopen it on a later reload.
+    return () => clearManualEntryReturn();
+  }, []);
+  useEffect(() => {
+    const draft = pendingDraft.current;
+    if (!draft) return;
+    if (!draft.contactId) { pendingDraft.current = null; return; }
+    const contact = savedCustomers.find((c) => c.id === draft.contactId);
+    if (contact) {
+      pendingDraft.current = null;
+      setSelectedCustomer((cur) => cur ?? contact);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contacts]);
+
 
   // Verify the transaction ID on the Pi blockchain once a contact is picked and a
   // full 64-char hash is entered (debounced), then fill amount, type, date/time and memo.
@@ -207,6 +294,18 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
   };
 
   const handlePiTransactions = async () => {
+    // Keep the form so the app can come back here if the Pi Browser reloads it.
+    saveManualEntryDraft({
+      savedAt: Date.now(),
+      contactId: selectedCustomer?.id ?? null,
+      txHash,
+      note,
+      noteFromChain: noteFromChain.current,
+      amount,
+      transactionType,
+      date,
+      time,
+    });
     // Hand the link to the phone (Pi.openUrlInSystemBrowser) so it opens in the Pi Wallet app,
     // like the Pay flow does. window.open loaded the web wallet inside the Pi Browser, which
     // only showed its "download" page. Older Pi Browsers without that call keep the old behaviour.
