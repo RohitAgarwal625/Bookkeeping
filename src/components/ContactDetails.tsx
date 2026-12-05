@@ -128,7 +128,7 @@ export function ContactDetails({
       </header>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 pb-32">
+      <div className="flex-1 overflow-y-auto px-6 py-6 pb-28">
           {/* Avatar */}
           <div className="flex justify-center mb-8">
             <div className="w-20 h-20 rounded-full flex items-center justify-center shadow-lg" style={{ background: "linear-gradient(to right, #F3E2D2, #EFC8AC)" }}>
@@ -298,7 +298,7 @@ export function ContactDetails({
       {/* Fixed bottom bar — Open Ledger */}
       <div className="fixed bottom-0 left-0 right-0 z-50">
         <div
-          style={{ paddingBottom: "56px", paddingTop: "24px", paddingLeft: "20px", paddingRight: "20px" }}
+          style={{ paddingBottom: "calc(20px + env(safe-area-inset-bottom))", paddingTop: "24px", paddingLeft: "20px", paddingRight: "20px" }}
           className="bg-white/90 dark:bg-background/90 backdrop-blur-xl shadow-[0_-8px_32px_rgba(0,0,0,0.07)] dark:shadow-[0_-8px_32px_rgba(0,0,0,0.4)] rounded-t-3xl flex flex-col gap-3"
         >
           <button
