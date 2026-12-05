@@ -517,7 +517,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
         </div>
         {/* Bottom pinned action bar matching PayScreen */}
         <div
-          style={{ paddingBottom: "48px", paddingTop: "16px", paddingLeft: "20px", paddingRight: "20px" }}
+          style={{ paddingBottom: "32px", paddingTop: "16px", paddingLeft: "20px", paddingRight: "20px" }}
           className="bg-white/90 dark:bg-background/90 backdrop-blur-xl shadow-[0_-8px_32px_rgba(0,0,0,0.07)] dark:shadow-[0_-8px_32px_rgba(0,0,0,0.4)] rounded-t-3xl"
         >
           {selectedContact && (
