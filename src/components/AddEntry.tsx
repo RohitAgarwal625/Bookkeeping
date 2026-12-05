@@ -122,6 +122,11 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
   const savedTransaction = useRef<Transaction | undefined>(undefined);
   const savedTimestamp = useRef<string | undefined>(undefined);
   const [txVerify, setTxVerify] = useState<TxVerifyState>({ status: "idle" });
+  const memoRef = useRef<HTMLTextAreaElement>(null);
+  const [memoHighlight, setMemoHighlight] = useState(false);
+  // The Tx ID the memo was last highlighted for, so it highlights once per ID.
+  const memoHighlightedFor = useRef("");
+
   // Back from the Pi Wallet after a reload: restore the saved form. The contact is
   // picked once the contacts list has it (it can load after this screen opens).
   const pendingDraft = useRef<ManualEntryDraft | null>(null);
@@ -153,6 +158,29 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contacts]);
 
+  // Once a full Tx ID is in (and checked, when a contact is picked), slide to the memo and
+  // highlight it. No focus, so the keyboard doesn't pop up.
+  useEffect(() => {
+    const hash = txHash.trim();
+    if (!TX_HASH_RE.test(hash)) {
+      memoHighlightedFor.current = "";
+      setMemoHighlight(false);
+      return;
+    }
+    const done = selectedCustomer
+      ? txVerify.status === "verified" || txVerify.status === "partial" || txVerify.status === "error"
+      : txVerify.status === "idle";
+    if (!done || memoHighlightedFor.current === hash.toLowerCase()) return;
+    memoHighlightedFor.current = hash.toLowerCase();
+    setMemoHighlight(true);
+    memoRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [txHash, txVerify.status, selectedCustomer]);
+  // The highlight fades after a few seconds (or when the user taps or types in the memo).
+  useEffect(() => {
+    if (!memoHighlight) return;
+    const timer = window.setTimeout(() => setMemoHighlight(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [memoHighlight]);
 
   // Verify the transaction ID on the Pi blockchain once a contact is picked and a
   // full 64-char hash is entered (debounced), then fill amount, type, date/time and memo.
@@ -751,12 +779,14 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
               </span>
             </div>
             <textarea
+              ref={memoRef}
               value={note}
-              onChange={(e) => { setNote(e.target.value.slice(0, 100)); noteFromChain.current = false; }}
+              onFocus={() => setMemoHighlight(false)}
+              onChange={(e) => { setNote(e.target.value.slice(0, 100)); noteFromChain.current = false; setMemoHighlight(false); }}
               maxLength={100}
               placeholder="Add a note or description..."
               rows={3}
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-[#592C16] dark:focus:ring-[#8A532B] focus:border-transparent resize-none transition-all text-sm"
+              className={`w-full px-4 py-3 bg-gray-50 dark:bg-secondary ${memoHighlight ? "border-2 border-[#592C16] dark:border-[#8A532B] ring-4 ring-[#592C16]/15 dark:ring-[#8A532B]/30" : "border border-gray-200 dark:border-border"} text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-[#592C16] dark:focus:ring-[#8A532B] focus:border-transparent resize-none transition-all text-sm`}
             />
           </div>
 
