@@ -97,16 +97,12 @@ export function Dashboard({
 
   // Logo pressed: scroll the Debit/Credit card fully into view (below the sticky top bar, above
   // the bottom nav); the pop-up follows it there.
+  // Logo press: scroll Home all the way back to the top, so the balance card (and the pop-up that
+  // covers it) sits exactly where it does on an unscrolled Home screen.
   const scrollBalanceCardIntoView = () => {
-    const card = balanceCardRef.current?.firstElementChild?.getBoundingClientRect();
-    if (!card) return;
-    const top = (topBarRef.current?.getBoundingClientRect().bottom ?? 0) + 8;
-    const bottom = window.innerHeight - 96;
-    const delta = card.top < top ? card.top - top : card.bottom > bottom ? Math.min(card.bottom - bottom, card.top - top) : 0;
-    if (delta === 0) return;
     const box = scrollRef.current;
-    if (box && box.scrollHeight > box.clientHeight) box.scrollBy({ top: delta, behavior: "smooth" });
-    else window.scrollBy({ top: delta, behavior: "smooth" });
+    if (box && box.scrollTop > 0) box.scrollTo({ top: 0, behavior: "smooth" });
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   useEffect(() => {
