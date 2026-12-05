@@ -598,7 +598,9 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
       <Header onBack={onBack} />
 
       {/* Form content: fits the viewport, no scrolling */}
-      <div style={{ flex: 1, minHeight: 0, overflow: "hidden", padding: "16px 24px 0" }}>
+      <div style={{ flex: 1, minHeight: 0, overflow: "hidden", padding: "12px 16px 0" }}>
+        {/* One card: Public Key, or, Pioneer, Amount and the preset amounts */}
+        <div className="bg-white dark:bg-card rounded-2xl shadow-md dark:border dark:border-border px-4 pt-4 pb-3">
         {/* Public key */}
         <div>
           <label className="block text-base font-semibold text-gray-700 dark:text-foreground mb-2">
@@ -726,12 +728,12 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
         </div>
 
         {/* Amount */}
-        <div style={{ marginTop: "28px" }}>
-          <label className="block text-base font-semibold text-gray-700 dark:text-foreground mb-4 text-center">
+        <div style={{ marginTop: "20px" }}>
+          <label className="block text-base font-semibold text-gray-700 dark:text-foreground mb-3 text-center">
             Amount
           </label>
 
-          <div className="flex items-center justify-center w-full mb-6">
+          <div className="flex items-center justify-center w-full mb-4">
             <input
               type="number"
               value={amount}
@@ -771,6 +773,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
               );
             })}
           </div>
+        </div>
         </div>
       </div>
 
