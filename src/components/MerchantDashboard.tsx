@@ -348,8 +348,8 @@ export function MerchantDashboard({
                     "Couldn't load your payment history. Check your connection and open this tab again."
                   ) : (
                     <>
-                      <span className="block font-medium">No payments yet</span>
-                      <span className="block" style={{ marginTop: "2px" }}>Payments you make or receive with Pay show up here.</span>
+                      <span className="block font-medium">No payments yet!</span>
+                      <span className="block mt-4">Payments you make or receive only via Pay button of this dApp show up here.</span>
                     </>
                   )}
                 </p>
