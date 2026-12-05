@@ -421,6 +421,11 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
           <div className="w-8 h-8 flex-shrink-0" aria-hidden="true" />{/* same width as the back button (32px): keeps the title centred */}
         </header>
         <div style={{ flex: 1, overflowY: "auto", padding: "24px 24px 24px" }} className="space-y-6">
+          {fetchesLeft !== undefined && (
+            <p className={`text-xs text-center -mt-2 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
+              You have <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
+            </p>
+          )}
           {!userWalletAddress && (
             <div className="bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border rounded-2xl p-4">
               <div className="flex items-start gap-3">
@@ -543,9 +548,6 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
             }}
           >
             Fetch
-            {fetchesLeft !== undefined && (
-              <span className="text-sm font-semibold opacity-80"> ({fetchesLeft} of {fetchLimit} left)</span>
-            )}
           </button>
         </div>
       </div>
