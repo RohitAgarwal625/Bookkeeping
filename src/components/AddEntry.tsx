@@ -562,7 +562,8 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
             {/* Info box — appears below label on click */}
             {showInfo && (
               <div className="mb-2 w-full bg-gray-100 dark:bg-secondary border border-gray-200 dark:border-border rounded-xl px-4 py-3 text-xs text-gray-600 dark:text-muted-foreground leading-relaxed">
-                Use the button given above to retrieve Transaction Hash and other details from Pi Blockchain via the 'History' section of your Pi Wallet.
+                <p>Use the button given above to retrieve Transaction Hash and other details from Pi Blockchain via the 'History' section of your Pi Wallet.</p>
+                <p className="mt-2">After copying the Tx Hash from the Pi Blockexplorer, tap 'Back' button thrice to come back to this page & paste it in TX ID field box below.</p>
               </div>
             )}
             <div className="relative">
