@@ -307,6 +307,30 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
         : null;
   // Landing page: the BOOKKEEPING title, measured to size the book logo above it.
   const loginTitleRef = useRef<HTMLHeadingElement>(null);
+  // Landing buttons: "Connect via Pi" is drawn bigger so it is exactly as wide as "Continue as Guest"
+  // (same start and end). Measured on the page and corrected until the widths match.
+  const guestButtonRef = useRef<HTMLButtonElement>(null);
+  const piLabelRef = useRef<HTMLSpanElement>(null);
+  const [piLabelScale, setPiLabelScale] = useState(1);
+  useEffect(() => {
+    if (currentScreen !== "login") return;
+    const textWidth = (el: HTMLElement) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().width;
+    };
+    const measure = () => {
+      const guest = guestButtonRef.current;
+      const pi = piLabelRef.current;
+      if (!guest || !pi) return;
+      const ratio = textWidth(guest) / textWidth(pi);
+      if (Number.isFinite(ratio) && ratio > 0 && Math.abs(ratio - 1) > 0.002) setPiLabelScale((sc) => sc * ratio);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [currentScreen, piLabelScale, piSignInLoading]);
 
   const handleNavigateToCustomerLedger = (customerName: string, contactId?: string, newTransactions?: Transaction[]) => {
     setSelectedCustomer(customerName);
@@ -994,9 +1018,10 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
               className="w-full py-4 px-6 rounded-full text-white font-bold text-lg shadow-lg hover:shadow-xl transition-shadow duration-300 disabled:opacity-60"
               style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
             >
-              {piSignInLoading ? "Connecting…" : "Connect via Pi"}
+              {piSignInLoading ? "Connecting…" : <span ref={piLabelRef} style={{ fontSize: `${piLabelScale}em`, lineHeight: 1 }}>Connect via Pi</span>}
             </button>
             <button
+              ref={guestButtonRef}
               id="btn-guest-login"
               onClick={handleGuestLogin}
               className="w-full py-4 px-6 rounded-full font-bold text-lg shadow-lg hover:shadow-xl transition-shadow duration-300 text-white"
