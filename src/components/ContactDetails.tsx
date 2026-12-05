@@ -55,7 +55,11 @@ export function ContactDetails({
       document.body.removeChild(ta);
     }
     setWalletCopied(true);
-    toast.success("Copied");
+    // Terracotta, not the default green success style.
+    toast("Copied", {
+      icon: <Check className="w-4 h-4 text-[#B55A38]" strokeWidth={3} />,
+      style: { color: "#B55A38", fontWeight: 600 },
+    });
     setTimeout(() => setWalletCopied(false), 1500);
   };
 
@@ -275,7 +279,7 @@ export function ContactDetails({
                     : `${displayWallet.slice(0, 5)}.....${displayWallet.slice(-5)}`}
                 </p>
                 {walletCopied && (
-                  <p className="text-xs font-medium text-green-600 dark:text-green-400 mt-1">Copied</p>
+                  <p className="text-xs font-medium text-[#B55A38] mt-1">Copied</p>
                 )}
               </div>
             )}
