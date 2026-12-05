@@ -601,10 +601,10 @@ export function MerchantDashboard({
                     <button
                       type="button"
                       onClick={() => setShowTxIdInfo(v => !v)}
-                      className="flex items-center justify-center w-4 h-4 rounded-full text-gray-900 dark:text-foreground hover:text-[#592C16] transition-colors"
+                      className="w-5 h-5 rounded-full bg-white dark:bg-card border border-transparent dark:border-border flex items-center justify-center hover:bg-gray-50 dark:hover:bg-secondary transition-colors"
                       aria-label="Transaction ID info"
                     >
-                      <Info className="w-3.5 h-3.5" />
+                      <Info className="w-[18px] h-[18px] shrink-0 text-gray-700 dark:text-muted-foreground" />
                     </button>
                   </div>
                   {selectedMerchant.status === "pending" || !selectedMerchant.txHash ? (
@@ -644,7 +644,10 @@ export function MerchantDashboard({
                   )}
                 </div>
                 {showTxIdInfo && (
-                  <div className="text-xs text-[#592C16] bg-stone-50 dark:bg-stone-900/30 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800/40">
+                  <div
+                    className="text-xs text-[#592C16] bg-[#F5E0D6] dark:bg-stone-900/30 px-3 py-2 rounded-xl"
+                    style={{ border: "1.5px solid #592C16" }}
+                  >
                     A unique identifier for each transaction recorded on the Pi blockchain ledger.
                   </div>
                 )}
