@@ -513,7 +513,7 @@ export function Settings({
           {/* Verified badge */}
           <div className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-[#F5EDE6] to-stone-50 dark:from-[#592C16]/20 dark:to-[#8A532B]/20 rounded-full border border-[#592C16]/25 dark:border-[#8A532B]/40">
             <CheckCircle className="w-4 h-4 text-black dark:text-white" />
-            <span className="text-sm text-gray-700 dark:text-gray-300">Verified via Pi Wallet</span>
+            <span className="text-sm text-gray-700 dark:text-gray-300">Verified via Pi Authentication</span>
           </div>
         </div>
 
@@ -760,7 +760,7 @@ export function Settings({
             ) : (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-[#F5EDE6] to-stone-50 dark:from-[#592C16]/20 dark:to-[#8A532B]/20 rounded-full border border-[#592C16]/25 dark:border-[#8A532B]/40">
               <CheckCircle className="w-3.5 h-3.5 text-black dark:text-white" />
-              <span className="text-xs text-gray-700 dark:text-gray-300">Verified via Pi Wallet</span>
+              <span className="text-xs text-gray-700 dark:text-gray-300">Verified via Pi Authentication</span>
             </div>
             )}
           </div>
