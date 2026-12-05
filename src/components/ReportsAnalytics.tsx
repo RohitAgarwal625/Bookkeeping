@@ -40,6 +40,12 @@ function periodRange(
   return { from: new Date(from).toISOString(), to: now.toISOString() };
 }
 
+/** Today as YYYY-MM-DD in the phone's own time zone (the Custom date pickers are local dates). */
+function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contacts = [], refreshKey }: ReportsAnalyticsProps) {
   const [selectedFilter, setSelectedFilter] = useState<"week" | "month" | "custom">("month");
   const [searchQuery, setSearchQuery] = useState("");
@@ -289,7 +295,8 @@ export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contac
                     <input
                       type="date"
                       value={fromDate}
-                      onChange={(e) => { setFromDate(e.target.value); setIsCustomSubmitted(false); }}
+                      max={toDate && toDate < localToday() ? toDate : localToday()}
+                      onChange={(e) => { const v = e.target.value; setFromDate(v && v > localToday() ? localToday() : v); setIsCustomSubmitted(false); }}
                       className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-border bg-white dark:bg-card text-gray-900 dark:text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#592C16] dark:focus:ring-[#8A532B] transition"
                     />
                   </div>
@@ -298,7 +305,9 @@ export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contac
                     <input
                       type="date"
                       value={toDate}
-                      onChange={(e) => { setToDate(e.target.value); setIsCustomSubmitted(false); }}
+                      min={fromDate || undefined}
+                      max={localToday()}
+                      onChange={(e) => { const v = e.target.value; setToDate(v && v > localToday() ? localToday() : v); setIsCustomSubmitted(false); }}
                       className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-border bg-white dark:bg-card text-gray-900 dark:text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#592C16] dark:focus:ring-[#8A532B] transition"
                     />
                   </div>
