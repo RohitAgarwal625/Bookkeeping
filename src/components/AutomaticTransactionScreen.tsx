@@ -112,6 +112,13 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
     return () => clearInterval(interval);
   }, [step]);
 
+  // "You have 24 of 25 fetches left", just below the header title (Pioneer and date range steps).
+  const fetchesHeaderLine = fetchesLeft !== undefined && (
+    <p className={`text-xs leading-tight mt-0.5 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
+      You have <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
+    </p>
+  );
+
   // Execute real blockchain scan
   const handleStartScan = async () => {
     if (!selectedContact) return;
@@ -417,15 +424,13 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
           <button onClick={() => setStep("selectContact")} className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors">
             <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
           </button>
-          <h2 className="text-gray-900 dark:text-foreground font-bold text-lg">Automatic Transaction</h2>
+          <div className="text-center">
+            <h2 className="text-gray-900 dark:text-foreground font-bold text-lg">Automatic Transaction</h2>
+            {fetchesHeaderLine}
+          </div>
           <div className="w-8 h-8 flex-shrink-0" aria-hidden="true" />{/* same width as the back button (32px): keeps the title centred */}
         </header>
         <div style={{ flex: 1, overflowY: "auto", padding: "24px 24px 24px" }} className="space-y-6">
-          {fetchesLeft !== undefined && (
-            <p className={`text-xs text-center -mt-2 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
-              You have <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
-            </p>
-          )}
           {!userWalletAddress && (
             <div className="bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border rounded-2xl p-4">
               <div className="flex items-start gap-3">
@@ -561,7 +566,10 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
         <button onClick={onBack} className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors">
           <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
         </button>
-        <h2 className="text-gray-900 dark:text-foreground font-bold text-lg">Automatic Transaction</h2>
+        <div className="text-center">
+          <h2 className="text-gray-900 dark:text-foreground font-bold text-lg">Automatic Transaction</h2>
+          {fetchesHeaderLine}
+        </div>
         <div className="w-8 h-8 flex-shrink-0" aria-hidden="true" />{/* same width as the back button (32px): keeps the title centred */}
       </header>
       <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -580,11 +588,6 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
             </button>
           )}
         </div>
-        {fetchesLeft !== undefined && (
-          <p className={`text-xs text-center -mt-1 mb-4 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
-            You have <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
-          </p>
-        )}
         <div className="space-y-2">
           {filtered.map((contact) => (
             <button
