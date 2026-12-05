@@ -124,7 +124,7 @@ export function ContactDetails({
           <ArrowLeft className="w-5 h-5 text-gray-700 dark:text-foreground" />
         </button>
         <h2 className="text-gray-900 dark:text-foreground font-semibold flex-1 text-center">Contact Details</h2>
-        <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
+        <div className="w-9 h-9 flex-shrink-0" aria-hidden="true" />{/* same width as the back button: keeps the title centred */}
       </header>
 
       {/* Content */}

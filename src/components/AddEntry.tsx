@@ -366,7 +366,7 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
           <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
         </button>
         <h2 className="text-gray-900 dark:text-foreground flex-1 text-center font-bold text-lg">Manual Transaction</h2>
-        <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
+        <div className="w-8 h-8 flex-shrink-0" aria-hidden="true" />{/* same width as the back button (32px): keeps the title centred */}
       </header>
 
       {/* Scrollable Content */}

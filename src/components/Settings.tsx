@@ -289,16 +289,16 @@ export function Settings({
     return (
       <div className="size-full flex flex-col bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]">
         <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm px-6 py-4 flex justify-between items-center border-b border-transparent dark:border-border">
-          <button
-            onClick={() => setActiveSubScreen(null)}
-            className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors"
-          >
-            <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
-          </button>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-foreground flex-1 text-center">Profile</h1>
-          <div className="flex-shrink-0">
-            <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
+          <div className="w-10 flex-shrink-0">
+            <button
+              onClick={() => setActiveSubScreen(null)}
+              className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
+            </button>
           </div>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-foreground flex-1 text-center">Profile</h1>
+          <div className="w-10 flex-shrink-0" aria-hidden="true" />
         </header>
 
         <div className="flex-1 overflow-y-auto px-6 py-8 flex flex-col items-center gap-6" style={{ paddingBottom: "111px" }}>
@@ -560,16 +560,16 @@ export function Settings({
     return (
       <div className="size-full flex flex-col bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]">
         <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm px-6 py-4 flex justify-between items-center border-b border-transparent dark:border-border">
-          <button
-            onClick={() => setActiveSubScreen(null)}
-            className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors"
-          >
-            <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
-          </button>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-foreground flex-1 text-center">FAQs</h1>
-          <div className="flex-shrink-0">
-            <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
+          <div className="w-10 flex-shrink-0">
+            <button
+              onClick={() => setActiveSubScreen(null)}
+              className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
+            </button>
           </div>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-foreground flex-1 text-center">FAQs</h1>
+          <div className="w-10 flex-shrink-0" aria-hidden="true" />
         </header>
 
         <div className="flex-1 overflow-y-auto px-6 py-6" style={{ paddingBottom: "111px" }}>
@@ -646,16 +646,16 @@ export function Settings({
     return (
       <div className="size-full flex flex-col bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]">
         <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm px-6 py-4 flex justify-between items-center border-b border-transparent dark:border-border">
-          <button
-            onClick={() => setActiveSubScreen(null)}
-            className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors"
-          >
-            <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
-          </button>
-          <h1 className="text-base font-bold text-gray-900 dark:text-foreground flex-1 text-center">About Us</h1>
-          <div className="flex-shrink-0">
-            <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
+          <div className="w-10 flex-shrink-0">
+            <button
+              onClick={() => setActiveSubScreen(null)}
+              className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
+            </button>
           </div>
+          <h1 className="text-base font-bold text-gray-900 dark:text-foreground flex-1 text-center">About Us</h1>
+          <div className="w-10 flex-shrink-0" aria-hidden="true" />
         </header>
 
         <div className="flex-1 overflow-y-auto px-6 py-6" style={{ paddingBottom: "111px" }}>
@@ -722,11 +722,9 @@ export function Settings({
     <div className="size-full flex flex-col bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]">
       {/* Header */}
       <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm px-6 py-4 flex justify-between items-center border-b border-transparent dark:border-border">
-        <div className="w-10 flex-shrink-0" />
+        <div className="w-10 flex-shrink-0" aria-hidden="true" />
         <h1 className="text-xl font-bold text-gray-900 dark:text-foreground flex-1 text-center">Settings</h1>
-        <div className="flex-shrink-0">
-          <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
-        </div>
+        <div className="w-10 flex-shrink-0" aria-hidden="true" />
       </header>
 
       {/* Scrollable Content */}

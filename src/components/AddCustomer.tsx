@@ -192,8 +192,7 @@ export function AddCustomer({ onBack, onSave, onDone, defaultCategory = "individ
         <h1 className="font-bold text-gray-900 dark:text-foreground text-lg">
           Enter Details
         </h1>
-        {/* App logo replaces tick mark */}
-        <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
+        <div className="w-9 h-9 flex-shrink-0" aria-hidden="true" />{/* same width as the back button: keeps the title centred */}
       </header>
 
       {/* Main Content */}

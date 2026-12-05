@@ -60,11 +60,9 @@ export function ContactsScreen({
       {/* Header — only contains "Contacts" title + separator */}
       <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-background shadow-sm border-b border-gray-200 dark:border-border px-6 py-4 z-10 relative">
         <div className="flex items-center">
-          <div className="w-10 flex-shrink-0" />
+          <div className="w-10 flex-shrink-0" aria-hidden="true" />
           <h1 className="flex-1 text-xl font-bold text-gray-900 dark:text-foreground text-center">Contacts</h1>
-          <div className="flex-shrink-0">
-            <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
-          </div>
+          <div className="w-10 flex-shrink-0" aria-hidden="true" />
         </div>
       </header>
 

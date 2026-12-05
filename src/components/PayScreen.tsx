@@ -888,7 +888,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
   );
 }
 
-// ── Shared header: "Payment Details" centered + Bookkeeping logo on the right ──────
+// ── Shared header: "Payment Details" centred between two equal 36px slots ──────
 function Header({ onBack, hideBack = false }: { onBack: () => void; hideBack?: boolean }) {
   return (
     <header className="flex-shrink-0 bg-white dark:bg-card shadow-sm border-b border-gray-200 dark:border-border">
@@ -904,7 +904,7 @@ function Header({ onBack, hideBack = false }: { onBack: () => void; hideBack?: b
           )}
         </div>
         <h1 className="font-bold text-gray-900 dark:text-foreground text-lg text-center">Payment Details</h1>
-        <span className="w-10 h-10 flex-shrink-0" aria-hidden="true" />
+        <div className="w-9 flex-shrink-0" aria-hidden="true" />{/* same width as the back slot: keeps the title centred */}
       </div>
     </header>
   );
