@@ -313,7 +313,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
                   : label === "Transactions Found"
                   ? "text-[#B55A38] font-bold text-xl"
                   : label === "Skipped"
-                  ? "text-gray-400 dark:text-muted-foreground font-bold text-lg"
+                  ? "text-gray-400 dark:text-muted-foreground text-lg"
                   : "text-gray-900 dark:text-foreground"
                 }`}>{value}</span>
             </div>
