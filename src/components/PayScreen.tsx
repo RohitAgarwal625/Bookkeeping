@@ -598,7 +598,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
       <Header onBack={onBack} />
 
       {/* Form content: fits the viewport, no scrolling */}
-      <div style={{ flex: 1, minHeight: 0, overflow: "hidden", padding: "24px 24px 0" }}>
+      <div style={{ flex: 1, minHeight: 0, overflow: "hidden", padding: "16px 24px 0" }}>
         {/* Public key */}
         <div>
           <label className="block text-base font-semibold text-gray-700 dark:text-foreground mb-2">
@@ -653,8 +653,9 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
         </div>
 
         {/* or */}
-        {/* Same gap above and below: field block (incl. message) → 24px → "or" → 24px → Pioneer label */}
-        <div style={{ marginTop: "24px", marginBottom: "24px" }} className="flex items-center gap-3 leading-none">
+        {/* Same visible gap on both sides of the "or" line: field box's bottom edge → line = 27px,
+            line → top of the "Pioneer" letters = 27px (7px half-row + 17px + ~3px space above the capitals) */}
+        <div style={{ marginTop: "20px", marginBottom: "17px" }} className="flex items-center gap-3 leading-none">
           <div className="flex-1 h-px bg-gray-100 dark:bg-border" />
           <span className="text-sm leading-none font-medium text-gray-400 dark:text-muted-foreground">or</span>
           <div className="flex-1 h-px bg-gray-100 dark:bg-border" />
