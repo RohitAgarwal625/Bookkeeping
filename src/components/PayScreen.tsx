@@ -46,6 +46,11 @@ const AMOUNT_INPUT_PATTERN = /^\d{0,7}(\.\d{0,7})?$/;
 const AMOUNT_PATTERN = /^\d+(\.\d{1,7})?$/;
 /** A Pi amount as plain text with up to 7 decimals (no exponent, no trailing zeros). */
 const formatPi = (n: number) => n.toFixed(7).replace(/\.?0+$/, "");
+/** localStorage flag: the user tapped "Don't show again" on the Pi Wallet redirect notice. */
+const HIDE_PAY_NOTICE_KEY = "bk_hide_pay_notice";
+const isPayNoticeHidden = () => {
+  try { return localStorage.getItem(HIDE_PAY_NOTICE_KEY) === "1"; } catch { return false; }
+};
 
 export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, onAddPioneer, onNavigateToLedger, onPaymentConfirmed, userWalletAddress, onOpenSettings }: PayScreenProps) {
   const contactList = contacts || [];
@@ -193,6 +198,11 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
     }
 
     // The receiver is on the app: explain the Pi Wallet redirect first; OK continues below.
+    // Skipped once the user chose "Don't show again".
+    if (isPayNoticeHidden()) {
+      void continueToWallet(contact, intent, amountText);
+      return;
+    }
     setPayNotice({ contact, intent, amountText });
   };
 
@@ -851,6 +861,17 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
                 You will be able to check the status of your payment in the &lsquo;History&rsquo; section of your Dashboard.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                try { localStorage.setItem(HIDE_PAY_NOTICE_KEY, "1"); } catch { /* storage blocked: just continue */ }
+                const n = payNotice; if (!n) return; setPayNotice(null); void continueToWallet(n.contact, n.intent, n.amountText);
+              }}
+              className="w-full border-2 border-gray-200 dark:border-border bg-white dark:bg-transparent text-gray-700 dark:text-foreground hover:bg-gray-50 dark:hover:bg-secondary transition-colors"
+              style={{ minHeight: "48px", borderRadius: "9999px", fontWeight: 700, marginBottom: "12px" }}
+            >
+              Don&rsquo;t show again
+            </button>
             <button
               type="button"
               autoFocus
