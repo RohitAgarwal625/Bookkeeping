@@ -388,7 +388,6 @@ export function MerchantDashboard({
                           ) : (
                             <p className="text-gray-900 dark:text-foreground text-sm font-medium truncate">{merchant.merchantName}</p>
                           )}
-                          <p className="text-xs text-gray-500 dark:text-muted-foreground">{merchant.date}</p>
                         </div>
                       </div>
                       <span className={`text-sm font-medium flex-shrink-0 ml-2 ${merchant.type === "credit" ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
@@ -497,7 +496,7 @@ export function MerchantDashboard({
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => { setSelectedMerchant(null); setShowTxIdInfo(false); }}
+            // Closes only with the ✕ (tapping outside the sheet does nothing).
           />
 
           {/* Sheet */}
