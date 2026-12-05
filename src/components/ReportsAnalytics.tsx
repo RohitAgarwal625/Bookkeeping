@@ -353,10 +353,10 @@ export function ReportsAnalytics({ onNavigate, embedded = false, isGuest, contac
                         <button
                           type="button"
                           onClick={() => setShowCustomerInfo(v => !v)}
-                          className="w-5 h-5 rounded-full bg-white dark:bg-card border border-transparent dark:border-border flex items-center justify-center hover:bg-gray-50 dark:hover:bg-secondary transition-colors"
+                          className="flex items-center justify-center w-4 h-4 rounded-full text-gray-900 dark:text-foreground hover:text-[#592C16] transition-colors"
                           aria-label="Customer info"
                         >
-                          <Info className="w-[18px] h-[18px] shrink-0 text-gray-700 dark:text-muted-foreground" />
+                          <Info className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
