@@ -21,7 +21,7 @@ interface PayScreenProps {
   onAddPioneer?: (walletAddress: string) => void;
   onNavigateToLedger?: (customerName: string, newTransactions?: Transaction[]) => void;
   /** The server confirmed the payment and saved it to the ledger: refresh contacts and totals. */
-  onPaymentConfirmed?: (customerName: string, contactId: string) => void | Promise<void>;
+  onPaymentConfirmed?: (customerName: string, contactId: string, intent?: PaymentIntent) => void | Promise<void>;
   /** The user's own Pi wallet address (Settings → Profile); the server needs it to find the payment on the blockchain. */
   userWalletAddress?: string;
   onOpenSettings?: () => void;
@@ -282,7 +282,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
       setPaidTxHash(shortHash(intent.txHash));
       setLiveStatus("confirmed");
       setScreen("success");
-      void Promise.resolve(onPaymentConfirmed?.(target.contactName, target.contactId)).catch((err) =>
+      void Promise.resolve(onPaymentConfirmed?.(target.contactName, target.contactId, intent)).catch((err) =>
         console.error("Refresh after a confirmed payment failed:", err)
       );
     } else if (intent.status === "expired") {

@@ -24,7 +24,7 @@ import { PullToRefresh } from "./components/PullToRefresh";
 import { Contact, Transaction, normalizeContactName } from "./types";
 import { useBookkeeping, useLatestPayments, usePaymentHistory } from "./hooks/useBookkeeping";
 import { useAutoSync, useRecentTransactions } from "./hooks/useAutoSync";
-import { ApiError, auth, contactsApi } from "./lib/api";
+import { ApiError, auth, contactsApi, transactionsApi } from "./lib/api";
 import { signInWithPi, type PiSession } from "./lib/piAuth";
 import { checkPremiumStatus } from "./lib/piPayments";
 import { loadPendingWalletPayment, clearPendingWalletPayment } from "./lib/piWalletPay";
@@ -319,8 +319,31 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   };
 
   // Pay: the server confirmed the payment on the blockchain and saved the ledger rows; reload the totals.
-  const handlePaymentConfirmed = async () => {
-    await Promise.all([bk.refreshContacts(), bk.refreshSummary()]);
+  // The saved ledger row is also marked "New", so the contact's ledger highlights it when opened
+  // (from the Done screen's Open Ledger or from Contacts, also after the Pi Browser reloaded the app).
+  const handlePaymentConfirmed = async (customerName?: string, contactId?: string, intent?: { txHash?: string | null }) => {
+    await Promise.all([
+      bk.refreshContacts(),
+      bk.refreshSummary(),
+      (async () => {
+        if (!customerName || !contactId) return;
+        try {
+          const rows = (await transactionsApi.ledger(contactId, 1, 20)).data;
+          const hash = intent?.txHash?.toLowerCase();
+          // The intent's tx hash when given; else the newest in-app payment row (just written by the server).
+          const saved = (hash ? rows.find((t) => t.txHash?.toLowerCase() === hash) : undefined)
+            ?? rows.find((t) => t.chainPaymentId && t.type === "debit" && /^Paid via (app|dApp) to /.test(t.description));
+          if (!saved) return;
+          setPendingNewTransactions((prev) => {
+            const existing = prev[customerName] || [];
+            if (existing.some((t) => t.id === saved.id)) return prev;
+            return { ...prev, [customerName]: [{ ...saved, isNew: true }, ...existing] };
+          });
+        } catch {
+          // The ledger still shows the payment, just without the "New" highlight.
+        }
+      })(),
+    ]);
   };
 
   const handleBackToDashboard = () => {
