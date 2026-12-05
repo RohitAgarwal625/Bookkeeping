@@ -1,5 +1,6 @@
 import { ArrowLeft, BookOpen, Check, X, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { toast } from "sonner";
 import { Contact, getInitials } from "../types";
 import { contactsApi } from "../lib/api";
 
@@ -35,6 +36,55 @@ export function ContactDetails({
   const [deleting, setDeleting] = useState(false);
   const [isDraftWalletFocused, setIsDraftWalletFocused] = useState(false);
   const [isDisplayWalletExpanded, setIsDisplayWalletExpanded] = useState(false);
+  const [walletCopied, setWalletCopied] = useState(false);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressFired = useRef(false);
+
+  const copyWallet = async () => {
+    try {
+      await navigator.clipboard.writeText(displayWallet);
+    } catch {
+      // Fallback for browsers without the async clipboard API
+      const ta = document.createElement("textarea");
+      ta.value = displayWallet;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch { /* ignore */ }
+      document.body.removeChild(ta);
+    }
+    setWalletCopied(true);
+    toast.success("Copied");
+    setTimeout(() => setWalletCopied(false), 1500);
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  const startLongPress = () => {
+    longPressFired.current = false;
+    cancelLongPress();
+    longPressTimer.current = setTimeout(() => {
+      longPressFired.current = true;
+      longPressTimer.current = null;
+      copyWallet();
+    }, 600);
+  };
+
+  // First tap expands the address; a tap while expanded copies it.
+  const handleWalletTap = () => {
+    if (longPressFired.current) {
+      longPressFired.current = false;
+      return;
+    }
+    if (isDisplayWalletExpanded) copyWallet();
+    else setIsDisplayWalletExpanded(true);
+  };
 
   const capitalizeFirst = (val: string) =>
     val.length === 0 ? val : val.charAt(0).toUpperCase() + val.slice(1);
@@ -193,10 +243,15 @@ export function ContactDetails({
               </div>
             ) : (
               <div
-                onClick={() => setIsDisplayWalletExpanded((v) => !v)}
+                onClick={handleWalletTap}
+                onPointerDown={startLongPress}
+                onPointerUp={cancelLongPress}
+                onPointerLeave={cancelLongPress}
+                onPointerCancel={cancelLongPress}
+                onContextMenu={(e) => e.preventDefault()}
                 className="cursor-pointer mt-1 min-w-0"
-                style={{ userSelect: "none", WebkitUserSelect: "none" }}
-                title="Click to toggle full wallet address"
+                style={{ userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" } as CSSProperties}
+                title={isDisplayWalletExpanded ? "Tap to copy wallet address" : "Tap to show full wallet address, long-press to copy"}
               >
                 <p
                   className="text-gray-900 dark:text-foreground font-medium text-base font-mono"
@@ -219,6 +274,9 @@ export function ContactDetails({
                     ? displayWallet
                     : `${displayWallet.slice(0, 5)}.....${displayWallet.slice(-5)}`}
                 </p>
+                {walletCopied && (
+                  <p className="text-xs font-medium text-green-600 dark:text-green-400 mt-1">Copied</p>
+                )}
               </div>
             )}
           </div>
