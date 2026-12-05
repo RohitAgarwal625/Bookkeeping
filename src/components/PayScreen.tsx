@@ -454,7 +454,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
             </p>
             <p className="text-gray-400 text-sm text-center">
               {isConfirmed
-                ? "Your payment is on the Pi blockchain & the transaction is added to your ledger."
+                ? "Your transaction was done on the Pi Network blockchain & added to your ledger."
                 : liveStatus === "expired"
                   ? "Your payment wasn't found on the Pi blockchain within 1 hour, so nothing was added to your ledger. If you sent it, use Automatic Transaction to add it."
                   : isFailed
