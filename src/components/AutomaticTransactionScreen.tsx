@@ -313,6 +313,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
             { label: "Transactions Found", value: String(count) },
             { label: "Skipped", value: String(saveError ? 0 : Math.max(0, count - added)) },
             { label: "Added", value: String(added) },
+            ...(fetchesLeft !== undefined ? [{ label: "Fetches Left", value: `${fetchesLeft}/${fetchLimit}` }] : []),
           ].map(({ label, value }) => (
             <div key={label} className="flex justify-between items-center text-sm py-2 border-b border-gray-50 dark:border-border last:border-0">
               <span className="text-gray-500 dark:text-muted-foreground">{label}</span>
@@ -331,12 +332,6 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
         {!saveError && (
           <p className="text-gray-500 dark:text-muted-foreground text-sm text-center mb-4 max-w-sm">
             <span className="text-gray-400 dark:text-muted-foreground text-lg font-bold">{skipped}</span> transaction{skipped === 1 ? " was" : "s were"} skipped to avoid duplication, as {skipped === 1 ? "it was" : "they were"} already recorded in the ledger previously.
-          </p>
-        )}
-
-        {fetchesLeft !== undefined && (
-          <p className={`text-xs text-center mb-4 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
-            <span className="font-bold">{fetchesLeft}</span> fetch{fetchesLeft === 1 ? "" : "es"} left
           </p>
         )}
 
@@ -537,12 +532,6 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
             </div>
           )}
 
-          {fetchesLeft !== undefined && (
-            <p className={`text-xs text-center mb-3 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
-              <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
-            </p>
-          )}
-
           <button
             disabled={!canFetch}
             onClick={handleStartScan}
@@ -554,6 +543,9 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
             }}
           >
             Fetch
+            {fetchesLeft !== undefined && (
+              <span className="text-sm font-semibold opacity-80"> ({fetchesLeft} of {fetchLimit} left)</span>
+            )}
           </button>
         </div>
       </div>
@@ -586,6 +578,11 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
             </button>
           )}
         </div>
+        {fetchesLeft !== undefined && (
+          <p className={`text-xs text-center -mt-1 mb-4 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
+            You have <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
+          </p>
+        )}
         <div className="space-y-2">
           {filtered.map((contact) => (
             <button
