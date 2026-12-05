@@ -597,7 +597,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
 
   // ── Payment Form (default) ─────────────────────────────────────────────
   return (
-    <div className="bg-background" style={{ height: "100dvh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className="bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]" style={{ height: "100dvh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <Header onBack={onBack} />
 
       {/* Form content: fits the viewport, no scrolling */}
