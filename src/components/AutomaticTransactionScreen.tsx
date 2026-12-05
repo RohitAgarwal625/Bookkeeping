@@ -527,7 +527,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
                   <span className="text-[#592C16] font-bold">{getInitials(selectedContact.name)}</span>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-gray-500 dark:text-muted-foreground mb-0.5">Fetching for</p>
+                  <p className="text-xs text-gray-500 dark:text-muted-foreground mb-0.5 whitespace-nowrap">Fetching for</p>
                   <p className="text-gray-900 dark:text-foreground font-semibold text-sm truncate">
                     {selectedContact.name}
                   </p>
