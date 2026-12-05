@@ -736,7 +736,24 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
             Amount
           </label>
 
+          {/* The number sits exactly in the centre: an invisible π on the left balances the π on the
+              right, and the input is as wide as its text (sized by the hidden copy in the same grid cell). */}
           <div className="flex items-center justify-center w-full mb-4">
+            <span
+              aria-hidden="true"
+              className="font-black mr-2 leading-none select-none invisible"
+              style={{ fontSize: "clamp(2.25rem, 10.5vw, 3.5rem)" }}
+            >
+              π
+            </span>
+            <div className="grid min-w-0" style={{ fontSize: "clamp(2.5rem, 13vw, 4.25rem)" }}>
+              <span
+                aria-hidden="true"
+                className="invisible whitespace-pre font-black leading-none"
+                style={{ gridArea: "1 / 1", fontVariantNumeric: "tabular-nums" }}
+              >
+                {amount || "0.0000001"}
+              </span>
             <input
               type="number"
               value={amount}
@@ -746,9 +763,10 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
               }}
               min="0"
               placeholder="0.0000001"
-              className="bg-transparent text-center font-black text-black dark:text-foreground outline-none w-full placeholder-gray-200 dark:placeholder-gray-700 [-moz-appearance:_textfield] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none leading-none"
-              style={{ fontSize: "clamp(2.5rem, 13vw, 4.25rem)", fontVariantNumeric: "tabular-nums" }}
+              className="bg-transparent text-center font-black text-black dark:text-foreground outline-none p-0 placeholder-gray-200 dark:placeholder-gray-700 [-moz-appearance:_textfield] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none leading-none"
+              style={{ gridArea: "1 / 1", width: 0, minWidth: "100%", fontSize: "inherit", fontVariantNumeric: "tabular-nums" }}
             />
+            </div>
             <span
               className="font-black text-gray-300 dark:text-muted-foreground ml-2 leading-none select-none"
               style={{ fontSize: "clamp(2.25rem, 10.5vw, 3.5rem)" }}
