@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowLeft,
   User,
   Moon,
@@ -527,6 +528,7 @@ export function Settings({
             className="bg-white dark:bg-card rounded-2xl shadow-2xl dark:border dark:border-border w-full p-6 text-center"
             style={{ maxWidth: "360px", animation: "modal-pop 0.22s cubic-bezier(0.34,1.56,0.64,1) both" }}
           >
+            <AlertTriangle className="w-9 h-9 mx-auto mb-3 text-red-600 dark:text-red-400" aria-hidden="true" />
             <p id="wallet-change-text" className="text-sm text-gray-700 dark:text-gray-300 mb-6" style={{ lineHeight: 1.6 }}>
               Changing of Wallet Address will lead to the complete wipe out of your current ledgers with every contact &amp; resetting of your account.
             </p>
@@ -535,15 +537,15 @@ export function Settings({
                 type="button"
                 autoFocus
                 onClick={() => setShowWalletChangeWarning(false)}
-                className="flex-1 h-12 rounded-xl font-bold text-sm text-gray-600 dark:text-muted-foreground border border-gray-200 dark:border-border"
+                className="flex-1 h-12 rounded-xl text-white font-bold text-sm"
+                style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => { setShowWalletChangeWarning(false); openWalletEditor(); }}
-                className="flex-1 h-12 rounded-xl text-white font-bold text-sm"
-                style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
+                className="flex-1 h-12 rounded-xl font-bold text-sm text-gray-600 dark:text-muted-foreground border border-gray-200 dark:border-border"
               >
                 Proceed
               </button>
