@@ -25,6 +25,9 @@
     .muted { color: var(--muted); font-size: 14px; }
     a { color: var(--accent); }
     .back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+    .summary { text-align: center; }
+    .summary p { margin: 0 0 10px; }
+    .summary p:last-child { margin-bottom: 0; }
   </style>
 </head>
 <body>
@@ -35,9 +38,15 @@
       <p>Effective 28 November 2026</p>
     </header>
 
-    <section>
+    <section class="summary">
       <h2>Summary</h2>
-      <p>Bookkeeping is a ledger ("khata") app for Pi Network Pioneers. We collect only what the app needs to keep your ledger, we never sell your data, and we do not use advertising or analytics trackers.</p>
+      <p>Bookkeeping is a financial management dApp built keeping in mind the unique strengths of Pi Network. It is thoughtfully curated and rigorously tested over an extended period of time to serve the Pi Network community.</p>
+      <p>It's a simple &amp; basic app that records, scans, fetches and organises transactions linked to one's public key.</p>
+      <p>It is primarily a record-keeping tool while also offering ever-expanding additional features &amp; services.</p>
+      <p>Neither it is a bank, wallet, exchange nor a financial advisory app. Also, it does not hold your Pi.</p>
+      <p>We collect only what the app needs to create &amp; maintain your ledger by looking-up the on-chain records of Pi Network.</p>
+      <p>We only make use of SDKs &amp; APIs provided by the Pi Core Team.</p>
+      <p>We never sell your data, and we do not use advertising or analytics trackers.</p>
     </section>
 
     <section>
@@ -100,7 +109,7 @@
 
     <section>
       <h2>Contact</h2>
-      <p>Questions or deletion requests: <strong>[add contact email]</strong></p>
+      <p>Questions or deletion requests: <a href="mailto:indieindi.apps@gmail.com">indieindi.apps@gmail.com</a></p>
       <p class="muted">Bookkeeping is an independent app built on Pi Network. It is not run by or affiliated with the Pi Core Team.</p>
     </section>
   </main>
