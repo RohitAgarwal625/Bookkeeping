@@ -46,7 +46,7 @@ const AMOUNT_INPUT_PATTERN = /^\d{0,7}(\.\d{0,7})?$/;
 const AMOUNT_PATTERN = /^\d+(\.\d{1,7})?$/;
 /** A Pi amount as plain text with up to 7 decimals (no exponent, no trailing zeros). */
 const formatPi = (n: number) => n.toFixed(7).replace(/\.?0+$/, "");
-/** localStorage flag: the user tapped "Don't show again" on the Pi Wallet redirect notice. */
+/** localStorage flag: the user ticked "Do not show again" and tapped OK on the Pi Wallet redirect notice. */
 const HIDE_PAY_NOTICE_KEY = "bk_hide_pay_notice";
 const isPayNoticeHidden = () => {
   try { return localStorage.getItem(HIDE_PAY_NOTICE_KEY) === "1"; } catch { return false; }
@@ -80,6 +80,8 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
   // Notice shown once the payment is started (receiver is on the app): it is made outside the
   // app, in the Pi Wallet; OK opens the wallet.
   const [payNotice, setPayNotice] = useState<{ contact: Contact; intent: PaymentIntent; amountText: string } | null>(null);
+  // "Do not show again" checkbox on that notice: saved only when ticked and OK is tapped.
+  const [hidePayNoticeTicked, setHidePayNoticeTicked] = useState(false);
   const payTarget = useRef<PendingWalletPayment | null>(restored);
   const checking = useRef(false);
 
@@ -198,11 +200,12 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
     }
 
     // The receiver is on the app: explain the Pi Wallet redirect first; OK continues below.
-    // Skipped once the user chose "Don't show again".
+    // Skipped once the user ticked "Do not show again" and tapped OK.
     if (isPayNoticeHidden()) {
       void continueToWallet(contact, intent, amountText);
       return;
     }
+    setHidePayNoticeTicked(false);
     setPayNotice({ contact, intent, amountText });
   };
 
@@ -865,25 +868,47 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
                 You will be able to check the status of your payment in the &lsquo;History&rsquo; section of your Dashboard.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                try { localStorage.setItem(HIDE_PAY_NOTICE_KEY, "1"); } catch { /* storage blocked: just continue */ }
-                const n = payNotice; if (!n) return; setPayNotice(null); void continueToWallet(n.contact, n.intent, n.amountText);
-              }}
-              className="w-full border-2 border-gray-200 dark:border-border bg-white dark:bg-transparent text-gray-700 dark:text-foreground hover:bg-gray-50 dark:hover:bg-secondary transition-colors"
-              style={{ minHeight: "48px", borderRadius: "9999px", fontWeight: 700, marginBottom: "12px" }}
-            >
-              Don&rsquo;t show again
-            </button>
+            {/* Do not show again: takes effect only when ticked and OK is tapped */}
+            <label className="flex items-center gap-2.5 cursor-pointer select-none" style={{ marginBottom: "16px" }}>
+              <input
+                type="checkbox"
+                checked={hidePayNoticeTicked}
+                onChange={(e) => setHidePayNoticeTicked(e.target.checked)}
+                className="sr-only"
+              />
+              <span
+                aria-hidden="true"
+                className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-colors ${hidePayNoticeTicked ? "border-[#B55A38] bg-[#B55A38]/10" : "border-gray-300 dark:border-border bg-white dark:bg-transparent"}`}
+              >
+                {hidePayNoticeTicked && <Check className="w-3.5 h-3.5 text-[#B55A38]" strokeWidth={3.5} />}
+              </span>
+              <span className="text-sm font-medium" style={{ color: isDark ? "#D1D5DB" : "#374151" }}>Do not show again</span>
+            </label>
             <button
               type="button"
               autoFocus
-              onClick={() => { const n = payNotice; if (!n) return; setPayNotice(null); void continueToWallet(n.contact, n.intent, n.amountText); }}
+              onClick={() => {
+                if (hidePayNoticeTicked) {
+                  try { localStorage.setItem(HIDE_PAY_NOTICE_KEY, "1"); } catch { /* storage blocked: just continue */ }
+                }
+                const n = payNotice; if (!n) return; setPayNotice(null); void continueToWallet(n.contact, n.intent, n.amountText);
+              }}
               className="w-full text-white"
-              style={{ minHeight: "48px", borderRadius: "9999px", fontWeight: 700, background: GRADIENT, boxShadow: "0 6px 24px rgba(89,44,22,0.35)" }}
+              style={{ minHeight: "48px", borderRadius: "9999px", fontWeight: 700, background: GRADIENT, boxShadow: "0 6px 24px rgba(89,44,22,0.35)", marginBottom: "12px" }}
             >
               OK
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                // Back to Payment Details: nothing is paid, so cancel the payment the server started.
+                const n = payNotice; setPayNotice(null);
+                if (n) void intents.cancel(n.intent.id).catch(() => { /* it expires on its own */ });
+              }}
+              className="w-full border-2 border-gray-200 dark:border-border bg-white dark:bg-transparent text-gray-700 dark:text-foreground hover:bg-gray-50 dark:hover:bg-secondary transition-colors"
+              style={{ minHeight: "48px", borderRadius: "9999px", fontWeight: 700 }}
+            >
+              Back
             </button>
           </div>
         </div>
