@@ -889,7 +889,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
               </p>
             </div>
             {/* Do not show again: takes effect only when ticked and OK is tapped */}
-            <label className="flex items-center gap-2.5 cursor-pointer select-none" style={{ marginBottom: "16px" }}>
+            <label className="flex items-center justify-center gap-2.5 cursor-pointer select-none" style={{ marginBottom: "16px" }}>
               <input
                 type="checkbox"
                 checked={hidePayNoticeTicked}
