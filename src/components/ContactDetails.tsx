@@ -118,7 +118,9 @@ export function ContactDetails({
   };
 
   return (
-    <div className="size-full flex flex-col bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]">
+    // minHeight 100dvh: the background reaches the bottom of the screen. With only size-full it
+    // stopped above the Open Ledger bar and the plain page colour showed as a line behind it.
+    <div className="size-full flex flex-col bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]" style={{ minHeight: "100dvh" }}>
       {/* Header */}
       <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm px-6 py-4 flex justify-between items-center border-b border-transparent dark:border-border">
         <button
