@@ -599,19 +599,20 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
                 <span className="text-[#592C16] font-bold">{getInitials(contact.name)}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-gray-900 dark:text-foreground font-medium truncate">{contact.name}</p>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${contact.category === "individual"
+                {/* Name on the left, its tag on the right; the wallet address on the line below */}
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-gray-900 dark:text-foreground font-medium truncate min-w-0">{contact.name}</p>
+                  <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${contact.category === "individual"
                     ? "bg-[#F5E0D6] text-[#592C16] dark:bg-stone-900/30 border-[1.5px] border-[#592C16]"
                     : "bg-[#8A532B]/10 text-[#8A532B] dark:text-[#EFC8AC] dark:bg-[#8A532B]/30 border border-[#8A532B]/20"}`}>
                     {contact.category === "individual" ? "Individual" : "Business"}
                   </span>
-                  {contact.piWalletAddress && (
-                    <span className="text-[11px] font-mono text-gray-400 dark:text-muted-foreground truncate max-w-[140px]">
-                      {contact.piWalletAddress.slice(0, 5)}.....{contact.piWalletAddress.slice(-5)}
-                    </span>
-                  )}
                 </div>
+                {contact.piWalletAddress && (
+                  <p className="text-[11px] font-mono text-gray-400 dark:text-muted-foreground truncate mt-0.5">
+                    {contact.piWalletAddress.slice(0, 5)}.....{contact.piWalletAddress.slice(-5)}
+                  </p>
+                )}
               </div>
             </button>
           ))}
