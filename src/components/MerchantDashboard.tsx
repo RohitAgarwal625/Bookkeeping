@@ -361,7 +361,8 @@ export function MerchantDashboard({
                     key={merchant.id}
                     className="bg-white dark:bg-card rounded-xl shadow-md dark:shadow-none dark:border dark:border-border p-4 hover:shadow-lg dark:hover:border-[#8A532B]/40 transition-all"
                   >
-                    <div className="flex items-start justify-between mb-3">
+                    {/* items-center: the amount sits level with the name (centred on the avatar, like the name) */}
+                    <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div className={`${merchant.unidentified ? "w-12 h-12" : "w-10 h-10"} rounded-full flex items-center justify-center flex-shrink-0`} style={{ background: "linear-gradient(to right, #F3E2D2, #EFC8AC)" }}>
                           {merchant.unidentified ? (
