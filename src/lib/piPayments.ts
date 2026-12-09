@@ -3,7 +3,7 @@
  * Reference: https://pi-apps.github.io/pi-sdk-docs/quick-start/genai/Payments
  */
 import { piPaymentsApi, type PremiumStatusResponse } from "./api";
-import { ensurePiInitialized, onIncompletePaymentFound } from "./piAuth";
+import { ensurePiInitialized, ensurePiPaymentsScope, onIncompletePaymentFound } from "./piAuth";
 
 /**
  * Chosen payment product definition for the Bookkeeping application.
@@ -130,6 +130,8 @@ export async function createFetchPackPayment(pack: { productId: string; amount: 
   if (typeof window.Pi?.createPayment !== "function") {
     throw new Error("Please open the app in the Pi Browser to buy fetches.");
   }
+  // Pi.createPayment needs the "payments" scope granted on this page load.
+  await ensurePiPaymentsScope();
   return new Promise<PiPaymentDTO>((resolve, reject) => {
     let settled = false;
     const fail = (err: unknown) => {

@@ -67,6 +67,28 @@ export async function onIncompletePaymentFound(payment: PiPaymentDTO): Promise<v
   }
 }
 
+let paymentsScopePromise: Promise<void> | null = null;
+
+/**
+ * Makes sure the Pi SDK has the "payments" scope on this page load, which Pi.createPayment
+ * needs ("Cannot create a payment without 'payments' scope" otherwise). A session restored
+ * from storage after a reload never called Pi.authenticate, so this calls it once per page
+ * load (Pi doesn't ask the user again once the app was allowed). The result is not sent to
+ * the backend: the backend session stays the one that was verified at sign-in.
+ */
+export async function ensurePiPaymentsScope(): Promise<void> {
+  await ensurePiInitialized();
+  if (!paymentsScopePromise) {
+    paymentsScopePromise = window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound)
+      .then(() => undefined)
+      .catch((err: unknown) => {
+        paymentsScopePromise = null;
+        throw err;
+      });
+  }
+  await paymentsScopePromise;
+}
+
 /**
  * Initialise the Pi SDK and authenticate the user.
  * Extends scope to include "payments" so user can make in-app purchases.
@@ -81,6 +103,8 @@ export async function signInWithPi(): Promise<PiSession> {
     ["username", "payments"],
     onIncompletePaymentFound
   );
+  // This page load now has the payments scope (fetch packs don't need to authenticate again).
+  paymentsScopePromise = Promise.resolve();
 
   // STEP 2 – The backend verifies the token with Pi (/v2/me) and opens a session (AUD-01).
   // This works for any Pi app (Testnet, Mainnet, Sandbox), unlike the App Studio exchange,
