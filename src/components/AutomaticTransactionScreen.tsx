@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowLeft, CheckCircle, CalendarDays, Search, X, BookOpen, Info, AlertCircle, RefreshCw, Settings } from "lucide-react";
 import { toast } from "sonner";
-import { Contact, getInitials, ImportTransactionsResponse, Transaction } from "../types";
+import { Contact, FetchPack, FetchPacksResponse, getInitials, ImportTransactionsResponse, Transaction } from "../types";
+import { BuyFetchesSheet } from "./BuyFetchesSheet";
 import { fetchPiBlockchainTransactions, PiBlockchainScanResult, PI_NETWORK } from "../lib/piBlockchain";
 
 interface AutomaticTransactionScreenProps {
@@ -15,8 +16,12 @@ interface AutomaticTransactionScreenProps {
   onOpenSettings?: () => void;
   /** Automatic fetches the user has left (undefined when not signed in). At 0 the scan is closed. */
   fetchesLeft?: number;
-  /** Automatic fetches allowed per user (25). */
+  /** Automatic fetches allowed: the free ones plus every fetch pack bought. */
   fetchLimit?: number;
+  /** Fetch packs on sale + the user's purchases. With buyFetchPack, enables Buy fetches (signed in only). */
+  loadFetchPacks?: () => Promise<FetchPacksResponse>;
+  /** Pays for a fetch pack with Pi; resolves once the fetches are added. */
+  buyFetchPack?: (pack: FetchPack) => Promise<unknown>;
 }
 
 type Step = "selectContact" | "dateRange" | "scanning" | "summary";
@@ -31,7 +36,7 @@ const SCAN_MESSAGES = [
   "Finalizing...",
 ];
 
-export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedger, onSaveScanned, userWalletAddress, onOpenSettings, fetchesLeft, fetchLimit = 25 }: AutomaticTransactionScreenProps) {
+export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedger, onSaveScanned, userWalletAddress, onOpenSettings, fetchesLeft, fetchLimit = 25, loadFetchPacks, buyFetchPack }: AutomaticTransactionScreenProps) {
   const [step, setStep] = useState<Step>("selectContact");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
@@ -39,6 +44,10 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
   const [toDate, setToDate] = useState("");
   const [showInfo, setShowInfo] = useState(false);
   const [scanMsgIndex, setScanMsgIndex] = useState(0);
+  // Buy fetches sheet: always reachable from the header; opens by itself once when none are left.
+  const canBuy = fetchesLeft !== undefined && !!loadFetchPacks && !!buyFetchPack;
+  const [showBuy, setShowBuy] = useState(false);
+  const autoOpenedBuy = useRef(false);
 
   // Real blockchain scan state
   const [scanResult, setScanResult] = useState<PiBlockchainScanResult | null>(null);
@@ -112,11 +121,39 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
     return () => clearInterval(interval);
   }, [step]);
 
-  // "You have 24 of 25 fetches left", just below the header title (Pioneer and date range steps).
+  useEffect(() => {
+    if (canBuy && fetchesLeft === 0 && step === "dateRange" && !autoOpenedBuy.current) {
+      autoOpenedBuy.current = true;
+      setShowBuy(true);
+    }
+  }, [canBuy, fetchesLeft, step]);
+
+  // "You have 24 of 25 fetches left · Buy more", just below the header title (Pioneer and date range steps).
   const fetchesHeaderLine = fetchesLeft !== undefined && (
     <p className={`text-xs leading-tight mt-0.5 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
       You have <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
+      {canBuy && (
+        <>
+          {" · "}
+          <button
+            type="button"
+            onClick={() => setShowBuy(true)}
+            className="font-bold underline text-[#592C16] dark:text-[#EFC8AC] py-2 -my-2"
+          >
+            Buy more
+          </button>
+        </>
+      )}
     </p>
+  );
+
+  const buySheet = canBuy && (
+    <BuyFetchesSheet
+      open={showBuy}
+      onClose={() => setShowBuy(false)}
+      loadFetchPacks={loadFetchPacks!}
+      buyFetchPack={buyFetchPack!}
+    />
   );
 
   // Execute real blockchain scan
@@ -456,9 +493,18 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
               <div className="flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-[#592C16] dark:text-[#EFC8AC] flex-shrink-0" />
                 <p className="text-xs text-gray-600 dark:text-muted-foreground">
-                  You've used all your free new-user credits for Automatic Fetch. You can still add transactions one by one for free using the Manual option, or get {fetchLimit} more credits for just 1 Pi.
+                  You've used all your Automatic fetches. You can still add transactions one by one for free using the Manual option, or buy more fetches with Pi: 1 π for 10, 2 π for 25, 3 π for 50, 4 π for 75 or 5 π for 100.
                 </p>
               </div>
+              {canBuy && (
+                <button
+                  onClick={() => setShowBuy(true)}
+                  className="w-full mt-3 h-12 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2"
+                  style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
+                >
+                  Buy fetches
+                </button>
+              )}
             </div>
           )}
           <div className="bg-white dark:bg-card rounded-2xl shadow-md dark:border dark:border-border p-6 md:p-7 space-y-8">
@@ -555,6 +601,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
             Fetch
           </button>
         </div>
+        {buySheet}
       </div>
     );
   }
@@ -621,6 +668,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
           )}
         </div>
       </div>
+      {buySheet}
     </div>
   );
 }

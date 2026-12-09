@@ -120,6 +120,61 @@ export async function createPremiumPayment(
 }
 
 /**
+ * Buy a fetch pack (User-to-App payment). The pack (productId, amount) comes from the server's
+ * list; the backend accepts the payment only when the amount matches that pack exactly, and on
+ * completion adds the pack's fetches to the payer. Resolves once the backend has completed it;
+ * rejects on cancel or error (outside the Pi Browser, Pi.createPayment is missing).
+ */
+export async function createFetchPackPayment(pack: { productId: string; amount: number; fetches: number }): Promise<PiPaymentDTO> {
+  await ensurePiInitialized();
+  if (typeof window.Pi?.createPayment !== "function") {
+    throw new Error("Please open the app in the Pi Browser to buy fetches.");
+  }
+  return new Promise<PiPaymentDTO>((resolve, reject) => {
+    let settled = false;
+    const fail = (err: unknown) => {
+      if (settled) return;
+      settled = true;
+      reject(err instanceof Error ? err : new Error(String(err)));
+    };
+    window.Pi.createPayment(
+      {
+        amount: pack.amount,
+        memo: `Bookkeeping.pi: ${pack.fetches} Automatic fetches`,
+        metadata: { productId: pack.productId, fetches: pack.fetches },
+      },
+      {
+        onReadyForServerApproval: async (paymentId: string) => {
+          try {
+            await piPaymentsApi.approve(paymentId);
+          } catch (err) {
+            fail(err);
+            throw err;
+          }
+        },
+        onReadyForServerCompletion: async (paymentId: string, txid: string) => {
+          try {
+            const res = await piPaymentsApi.complete(paymentId, txid);
+            if (!settled) {
+              settled = true;
+              resolve(res.payment);
+            }
+          } catch (err) {
+            fail(err);
+          }
+        },
+        onCancel: () => fail(new Error("Payment was cancelled.")),
+        onError: (error: Error, payment?: PiPaymentDTO) => {
+          // A payment already in flight is finished by the backend (it adds the fetches then).
+          if (payment) void onIncompletePaymentFound(payment);
+          fail(error);
+        },
+      }
+    ).catch(fail);
+  });
+}
+
+/**
  * Check whether the user currently has an active Premium Bookkeeping entitlement.
  */
 export async function checkPremiumStatus(): Promise<PremiumStatusResponse> {

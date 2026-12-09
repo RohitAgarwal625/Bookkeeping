@@ -11,6 +11,7 @@ import type {
   CreateContactInput,
   CreateTransactionInput,
   CreatePaymentIntentInput,
+  FetchPacksResponse,
   ImportTransactionEntry,
   ImportTransactionsResponse,
   Paginated,
@@ -154,6 +155,8 @@ export const usersApi = {
   /** Count one Automatic fetch (a scan that added at least one entry). 403 AUTOMATIC_FETCH_LIMIT at the limit. */
   countAutomaticFetch: () =>
     request<{ user: User }>(`/api/users/me/automatic-fetches`, { method: "POST" }),
+  /** The fetch packs on sale and the user's own purchases (newest first). */
+  fetchPacks: () => request<FetchPacksResponse>(`/api/users/me/fetch-packs`),
 };
 
 // --- Contacts ---

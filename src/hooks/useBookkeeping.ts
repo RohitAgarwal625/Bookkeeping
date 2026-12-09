@@ -12,10 +12,13 @@ import {
   transactionsApi,
   usersApi,
 } from "../lib/api";
+import { createFetchPackPayment } from "../lib/piPayments";
 import type {
   Contact,
   CreateContactInput,
   CreateTransactionInput,
+  FetchPack,
+  FetchPacksResponse,
   ImportTransactionEntry,
   ImportTransactionsResponse,
   PaymentHistoryItem,
@@ -206,6 +209,20 @@ export function useBookkeeping() {
     return res.user;
   }, []);
 
+  /** The fetch packs on sale and the user's own purchases. Throws on failure. */
+  const loadFetchPacks = useCallback(async (): Promise<FetchPacksResponse> => usersApi.fetchPacks(), []);
+
+  /**
+   * Buy a fetch pack with Pi (opens the Pi payment sheet), then reload the user so the new
+   * fetches-left count shows. Throws on cancel or failure.
+   */
+  const buyFetchPack = useCallback(async (pack: FetchPack) => {
+    await createFetchPackPayment(pack);
+    const res = await usersApi.me();
+    setUser(res.user);
+    return res.user;
+  }, []);
+
   /** Save the user's own public Pi wallet address (Settings -> Profile). Throws on failure. */
   const updateWalletPublicKey = useCallback(async (walletPublicKey: string | null, confirmReset = false) => {
     const res = await usersApi.updateWallet(walletPublicKey, confirmReset);
@@ -275,6 +292,8 @@ export function useBookkeeping() {
     addTransaction,
     importScannedTransactions,
     countAutomaticFetch,
+    loadFetchPacks,
+    buyFetchPack,
     getLedger,
     updateTransactionNote,
     updateWalletPublicKey,
