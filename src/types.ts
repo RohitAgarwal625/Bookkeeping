@@ -195,6 +195,11 @@ export interface FetchPurchase {
   fetches: number;
   txHash: string | null;
   createdAt: string;
+  /** null = not refunded; "pending" = refund being sent (fetches already taken back); "refunded". */
+  refundStatus: "pending" | "refunded" | null;
+  /** The refund's Pi blockchain transaction (A2U). */
+  refundTxid: string | null;
+  refundedAt: string | null;
 }
 
 export interface FetchPacksResponse {

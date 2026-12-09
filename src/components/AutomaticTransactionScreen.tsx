@@ -22,6 +22,8 @@ interface AutomaticTransactionScreenProps {
   loadFetchPacks?: () => Promise<FetchPacksResponse>;
   /** Pays for a fetch pack with Pi; resolves once the fetches are added. */
   buyFetchPack?: (pack: FetchPack) => Promise<unknown>;
+  /** Refunds a fetch pack (A2U, the app sends the Pi back). */
+  refundFetchPurchase?: (purchaseId: string) => Promise<unknown>;
 }
 
 type Step = "selectContact" | "dateRange" | "scanning" | "summary";
@@ -36,7 +38,7 @@ const SCAN_MESSAGES = [
   "Finalizing...",
 ];
 
-export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedger, onSaveScanned, userWalletAddress, onOpenSettings, fetchesLeft, fetchLimit = 25, loadFetchPacks, buyFetchPack }: AutomaticTransactionScreenProps) {
+export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedger, onSaveScanned, userWalletAddress, onOpenSettings, fetchesLeft, fetchLimit = 25, loadFetchPacks, buyFetchPack, refundFetchPurchase }: AutomaticTransactionScreenProps) {
   const [step, setStep] = useState<Step>("selectContact");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
@@ -45,7 +47,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
   const [showInfo, setShowInfo] = useState(false);
   const [scanMsgIndex, setScanMsgIndex] = useState(0);
   // Buy fetches sheet: always reachable from the header; opens by itself once when none are left.
-  const canBuy = fetchesLeft !== undefined && !!loadFetchPacks && !!buyFetchPack;
+  const canBuy = fetchesLeft !== undefined && !!loadFetchPacks && !!buyFetchPack && !!refundFetchPurchase;
   const [showBuy, setShowBuy] = useState(false);
   const autoOpenedBuy = useRef(false);
 
@@ -153,6 +155,8 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
       onClose={() => setShowBuy(false)}
       loadFetchPacks={loadFetchPacks!}
       buyFetchPack={buyFetchPack!}
+      refundFetchPurchase={refundFetchPurchase!}
+      fetchesLeft={fetchesLeft ?? 0}
     />
   );
 

@@ -587,6 +587,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           fetchLimit={bk.user?.automaticFetchLimit ?? 25}
           loadFetchPacks={bk.isAuthenticated && !isGuest ? bk.loadFetchPacks : undefined}
           buyFetchPack={bk.isAuthenticated && !isGuest ? bk.buyFetchPack : undefined}
+          refundFetchPurchase={bk.isAuthenticated && !isGuest ? bk.refundFetchPurchase : undefined}
           onNavigateToLedger={(customerName, contactId, newTransactions) => {
             handleNavigateToCustomerLedger(customerName, contactId, newTransactions);
           }}

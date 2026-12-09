@@ -223,6 +223,13 @@ export function useBookkeeping() {
     return res.user;
   }, []);
 
+  /** Refund a fetch pack (A2U) and keep the user's new fetch count. Throws on failure (ApiError). */
+  const refundFetchPurchase = useCallback(async (purchaseId: string) => {
+    const res = await usersApi.refundFetchPurchase(purchaseId);
+    setUser(res.user);
+    return res.purchase;
+  }, []);
+
   /** Save the user's own public Pi wallet address (Settings -> Profile). Throws on failure. */
   const updateWalletPublicKey = useCallback(async (walletPublicKey: string | null, confirmReset = false) => {
     const res = await usersApi.updateWallet(walletPublicKey, confirmReset);
@@ -294,6 +301,7 @@ export function useBookkeeping() {
     countAutomaticFetch,
     loadFetchPacks,
     buyFetchPack,
+    refundFetchPurchase,
     getLedger,
     updateTransactionNote,
     updateWalletPublicKey,

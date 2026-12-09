@@ -12,6 +12,7 @@ import type {
   CreateTransactionInput,
   CreatePaymentIntentInput,
   FetchPacksResponse,
+  FetchPurchase,
   ImportTransactionEntry,
   ImportTransactionsResponse,
   Paginated,
@@ -157,6 +158,15 @@ export const usersApi = {
     request<{ user: User }>(`/api/users/me/automatic-fetches`, { method: "POST" }),
   /** The fetch packs on sale and the user's own purchases (newest first). */
   fetchPacks: () => request<FetchPacksResponse>(`/api/users/me/fetch-packs`),
+  /**
+   * Refund a fetch pack (the app sends the Pi back, A2U); only while all its fetches are unused.
+   * 409 REFUND_IN_PROGRESS while it is being sent (call again later), 409 FETCHES_USED, 502 REFUND_FAILED.
+   */
+  refundFetchPurchase: (purchaseId: string) =>
+    request<{ purchase: FetchPurchase; user: User }>(
+      `/api/users/me/fetch-purchases/${encodeURIComponent(purchaseId)}/refund`,
+      { method: "POST" }
+    ),
 };
 
 // --- Contacts ---

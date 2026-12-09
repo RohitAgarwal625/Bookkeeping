@@ -10,6 +10,10 @@ interface BuyFetchesSheetProps {
   loadFetchPacks: () => Promise<FetchPacksResponse>;
   /** Pays for a pack with Pi; resolves once the fetches are added. Throws on cancel/failure. */
   buyFetchPack: (pack: FetchPack) => Promise<unknown>;
+  /** Refunds a pack (the app sends the Pi back). Throws on failure. */
+  refundFetchPurchase: (purchaseId: string) => Promise<unknown>;
+  /** Fetches the user has left: a pack can be refunded only while all its fetches are unused. */
+  fetchesLeft: number;
 }
 
 /** "08 Dec 2026, 4:15 PM" */
@@ -25,11 +29,21 @@ function fmtPurchaseDate(iso: string): string {
  * Bottom sheet on the Automatic screen: the fetch packs to buy with Pi (1 π - 10 fetches, ...)
  * and the user's own purchases. Purchases are app fees, not ledger entries.
  */
-export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack }: BuyFetchesSheetProps) {
+export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, refundFetchPurchase, fetchesLeft }: BuyFetchesSheetProps) {
   const [packs, setPacks] = useState<FetchPack[] | null>(null);
   const [purchases, setPurchases] = useState<FetchPurchase[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
+  // Refund: first tap asks to confirm (for a few seconds), second tap refunds.
+  const [confirmRefund, setConfirmRefund] = useState<string | null>(null);
+  const [refunding, setRefunding] = useState<string | null>(null);
+  const busy = !!buying || !!refunding;
+
+  useEffect(() => {
+    if (!confirmRefund) return;
+    const t = window.setTimeout(() => setConfirmRefund(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmRefund]);
 
   const reload = async () => {
     try {
@@ -49,8 +63,28 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack }:
 
   if (!open) return null;
 
+  const handleRefund = async (p: FetchPurchase) => {
+    if (busy) return;
+    if (confirmRefund !== p.id) {
+      setConfirmRefund(p.id);
+      return;
+    }
+    setConfirmRefund(null);
+    setRefunding(p.id);
+    try {
+      await refundFetchPurchase(p.id);
+      toast.success(`${p.amount} π refunded to your Pi wallet`);
+    } catch (err) {
+      const msg = err instanceof Error && err.message ? err.message : "Refund failed. Please try again later.";
+      toast.error(msg);
+    } finally {
+      setRefunding(null);
+      await reload();
+    }
+  };
+
   const handleBuy = async (pack: FetchPack) => {
-    if (buying) return;
+    if (busy) return;
     setBuying(pack.productId);
     try {
       await buyFetchPack(pack);
@@ -67,7 +101,7 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack }:
   return (
     <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 120 }}>
       <style>{`@keyframes fetch-sheet-up { 0% { transform: translateY(100%); } 100% { transform: translateY(0); } }`}</style>
-      <button type="button" aria-label="Close" className="absolute inset-0 bg-black/40" onClick={() => !buying && onClose()} />
+      <button type="button" aria-label="Close" className="absolute inset-0 bg-black/40" onClick={() => !busy && onClose()} />
       <div
         role="dialog"
         aria-label="Buy fetches"
@@ -79,7 +113,7 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack }:
           <button
             type="button"
             onClick={onClose}
-            disabled={!!buying}
+            disabled={busy}
             className="w-11 h-11 -mr-2 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-secondary disabled:opacity-40"
             aria-label="Close"
           >
@@ -111,7 +145,7 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack }:
                 key={pack.productId}
                 type="button"
                 onClick={() => void handleBuy(pack)}
-                disabled={!!buying}
+                disabled={busy}
                 className="w-full min-h-[56px] px-4 rounded-2xl border-[1.5px] border-[#592C16]/20 dark:border-border bg-[#F5EDE6]/40 dark:bg-secondary flex items-center justify-between gap-3 transition-all hover:border-[#592C16] dark:hover:border-[#8A532B] disabled:opacity-60"
               >
                 <span className="flex items-center gap-2 text-gray-900 dark:text-foreground font-semibold">
@@ -135,15 +169,38 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack }:
               <p className="text-xs text-gray-400 dark:text-muted-foreground">No purchases yet.</p>
             ) : (
               <div className="rounded-xl border border-gray-200 dark:border-border divide-y divide-gray-100 dark:divide-border">
-                {purchases.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-xs">
-                    <span className="text-gray-500 dark:text-muted-foreground">{fmtPurchaseDate(p.createdAt)}</span>
-                    <span className="flex items-center gap-3">
-                      <span className="text-gray-900 dark:text-foreground font-semibold">{p.amount} π</span>
-                      <span className="text-[#8A532B] dark:text-[#EFC8AC] font-bold">+{p.fetches}</span>
-                    </span>
-                  </div>
-                ))}
+                {purchases.map((p) => {
+                  // Refundable only while all of the pack's fetches are still unused.
+                  const unused = fetchesLeft >= p.fetches;
+                  return (
+                    <div key={p.id} className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
+                      <span className="text-gray-500 dark:text-muted-foreground">{fmtPurchaseDate(p.createdAt)}</span>
+                      <span className="flex items-center gap-3">
+                        <span className={`font-semibold ${p.refundStatus === "refunded" ? "line-through text-gray-400 dark:text-muted-foreground" : "text-gray-900 dark:text-foreground"}`}>{p.amount} π</span>
+                        <span className={`font-bold ${p.refundStatus ? "line-through text-gray-400 dark:text-muted-foreground" : "text-[#8A532B] dark:text-[#EFC8AC]"}`}>+{p.fetches}</span>
+                        {p.refundStatus === "refunded" ? (
+                          <span className="min-w-[72px] text-right text-gray-400 dark:text-muted-foreground font-semibold">Refunded</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void handleRefund(p)}
+                            disabled={busy || (p.refundStatus !== "pending" && !unused)}
+                            title={p.refundStatus !== "pending" && !unused ? "Some of these fetches are already used" : undefined}
+                            className={`min-w-[72px] min-h-[44px] px-2 rounded-lg font-bold text-right disabled:opacity-40 ${confirmRefund === p.id ? "text-[#B55A38]" : "text-[#592C16] dark:text-[#EFC8AC]"}`}
+                          >
+                            {refunding === p.id
+                              ? "Refunding…"
+                              : p.refundStatus === "pending"
+                                ? "Check refund"
+                                : confirmRefund === p.id
+                                  ? "Confirm?"
+                                  : "Refund"}
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
