@@ -2,8 +2,8 @@ import type { Request, Response, NextFunction } from "express";
 import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
-import { serializeUser } from "../lib/serializers";
-import { AUTOMATIC_FETCH_LIMIT, sendAutomaticFetchLimitReached } from "../lib/limits";
+import { serializeFetchPurchase, serializeUser } from "../lib/serializers";
+import { automaticFetchLimit, FETCH_PACKS, FREE_AUTOMATIC_FETCHES, sendAutomaticFetchLimitReached } from "../lib/limits";
 import { config } from "../lib/config";
 import { ledgerLockKey, normalizeAddress } from "../lib/paymentIntents";
 import { lockKeys, LOCKED_TX_OPTIONS } from "./transactions.controller";
@@ -289,8 +289,9 @@ export async function logout(
  * POST /api/users/me/automatic-fetches
  * Counts one Automatic fetch. The Automatic Transaction screen calls it once per scan, after
  * the scan's entries are saved, and only when the scan added at least one entry (a scan that
- * adds 0 is free). Counted atomically: never past AUTOMATIC_FETCH_LIMIT, even with two scans
- * finishing at once. At the limit → 403 AUTOMATIC_FETCH_LIMIT. 200 { user } with the new count.
+ * adds 0 is free). Counted atomically: never past the user's limit (25 free + purchasedFetches),
+ * even with two scans finishing at once. At the limit → 403 AUTOMATIC_FETCH_LIMIT. 200 { user }
+ * with the new count.
  */
 export async function countAutomaticFetch(
   req: Request,
@@ -299,16 +300,42 @@ export async function countAutomaticFetch(
 ): Promise<void> {
   try {
     const userId = req.user!.id;
-    const { count } = await prisma.user.updateMany({
-      where: { id: userId, automaticFetches: { lt: AUTOMATIC_FETCH_LIMIT } },
-      data: { automaticFetches: { increment: 1 } },
-    });
+    // One statement compares the two columns, so a pack bought meanwhile is counted too.
+    const count = await prisma.$executeRaw`
+      UPDATE "User"
+      SET "automaticFetches" = "automaticFetches" + 1, "updatedAt" = NOW()
+      WHERE "id" = ${userId} AND "automaticFetches" < ${FREE_AUTOMATIC_FETCHES} + "purchasedFetches"`;
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (count === 0) {
-      sendAutomaticFetchLimitReached(res);
+      sendAutomaticFetchLimitReached(res, automaticFetchLimit(user));
       return;
     }
-    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     res.status(200).json({ user: serializeUser(user) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * GET /api/users/me/fetch-packs
+ * The fetch packs on sale (prices come only from the server) and the packs this user bought,
+ * newest first. 200 { packs: [{ productId, amount, fetches }], purchases: [...] }.
+ */
+export async function getFetchPacks(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const purchases = await prisma.fetchPurchase.findMany({
+      where: { userId: req.user!.id },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+    res.status(200).json({
+      packs: FETCH_PACKS.map((p) => ({ productId: p.productId, amount: p.amount, fetches: p.fetches })),
+      purchases: purchases.map(serializeFetchPurchase),
+    });
   } catch (err) {
     next(err);
   }

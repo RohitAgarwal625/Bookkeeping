@@ -7,8 +7,10 @@ import {
   piClient,
   PiApiError,
   PREMIUM_PRODUCT,
+  fetchPackOf,
   type PiPaymentResponse,
 } from "../lib/piClient";
+import type { FetchPack } from "../lib/limits";
 
 /**
  * Record completed Pi payment as a transaction in the local database.
@@ -101,6 +103,58 @@ async function recordCompletedPayment(
 }
 
 /**
+ * Record a fetch pack payment: one FetchPurchase row and the pack's fetches added to the
+ * payer's User.purchasedFetches, in one DB transaction. The payer is payment.user_uid (from
+ * the Pi API, like the Premium row). Idempotent: piPaymentId is unique, so completing the same
+ * payment again (or the incomplete-payment path racing it) adds nothing. Not a ledger entry.
+ * Throws on a DB failure, so the caller gets an error and can call /complete again (Pi answers
+ * an already completed payment again, so the retry records it).
+ */
+async function recordFetchPurchase(payment: PiPaymentResponse, pack: FetchPack, txid: string): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { piWalletAddress: payment.user_uid },
+    select: { id: true },
+  });
+  if (!user) {
+    logger.warn({ paymentId: payment.identifier, txid }, "Fetch pack payer has no local user; nothing recorded");
+    return;
+  }
+  try {
+    await prisma.$transaction([
+      prisma.fetchPurchase.create({
+        data: {
+          userId: user.id,
+          piPaymentId: payment.identifier,
+          productId: pack.productId,
+          amount: new Prisma.Decimal(pack.amount),
+          fetches: pack.fetches,
+          txHash: txid,
+        },
+      }),
+      prisma.user.update({
+        where: { id: user.id },
+        data: { purchasedFetches: { increment: pack.fetches } },
+      }),
+    ]);
+    logger.info({ paymentId: payment.identifier, userId: user.id, fetches: pack.fetches }, "Recorded fetch pack purchase");
+  } catch (err) {
+    // Already recorded (a repeated completion): nothing more to add.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return;
+    throw err;
+  }
+}
+
+/** Record a completed payment: a fetch pack purchase, or the Premium ledger row. */
+async function recordPayment(payment: PiPaymentResponse, txid: string): Promise<void> {
+  const pack = fetchPackOf(payment);
+  if (pack) {
+    await recordFetchPurchase(payment, pack, txid);
+    return;
+  }
+  await recordCompletedPayment(payment, txid);
+}
+
+/**
  * POST /api/pi/approve (or /api/pi/approve-payment)
  * Handles onReadyForServerApproval callback from frontend Pi SDK.
  * Server calls POST https://api.minepi.com/v2/payments/:id/approve with Authorization: Key <PI_NETWORK_API_KEY>
@@ -177,7 +231,7 @@ export async function completePaymentHandler(
     const payment = await piClient.completePayment(paymentId, txid);
 
     // Save in database
-    await recordCompletedPayment(payment, payment.transaction?.txid ?? txid);
+    await recordPayment(payment, payment.transaction?.txid ?? txid);
 
     res.status(200).json({
       success: true,
@@ -234,7 +288,7 @@ export async function incompletePaymentHandler(
     const activeTxid = payment.transaction?.txid ?? txid;
     if (activeTxid && !payment.status?.developer_completed && !payment.status?.cancelled) {
       payment = await piClient.completePayment(paymentId, activeTxid);
-      await recordCompletedPayment(payment, payment.transaction?.txid ?? activeTxid);
+      await recordPayment(payment, payment.transaction?.txid ?? activeTxid);
     }
 
     res.status(200).json({

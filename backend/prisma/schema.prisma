@@ -35,9 +35,11 @@ model User {
   // change to a different address adds 1). At WALLET_SAVE_LIMIT (3) further saves are refused.
   walletAddressSaves Int        @default(0)
   // Automatic fetches that added at least one entry to the ledger (lifetime, never reset,
-  // not even by a wallet change). At AUTOMATIC_FETCH_LIMIT (25) the Automatic scan is closed.
-  // Auto Sync's own scans don't count.
+  // not even by a wallet change). At the limit (FREE_AUTOMATIC_FETCHES (25) + purchasedFetches)
+  // the Automatic scan is closed. Auto Sync's own scans don't count.
   automaticFetches   Int        @default(0)
+  // Automatic fetches bought with Pi (sum of the user's FetchPurchase.fetches); added to the limit.
+  purchasedFetches   Int        @default(0)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   contacts        Contact[]
@@ -45,6 +47,7 @@ model User {
   sessions        Session[]
   sentIntents     PaymentIntent[] @relation("PaymentIntentSender")
   receivedIntents PaymentIntent[] @relation("PaymentIntentReceiver")
+  fetchPurchases  FetchPurchase[]
 
 }
 
@@ -135,4 +138,22 @@ model PaymentIntent {
 
   @@index([senderId, status])
   @@index([receiverId, status])
+}
+
+// One fetch pack bought with Pi (User-to-App payment, FETCH_PACKS in lib/limits.ts). Written
+// when the payment is completed, in the same DB transaction that adds `fetches` to
+// User.purchasedFetches. piPaymentId is unique, so a payment can never add fetches twice.
+// Not a ledger entry: it never appears in the khata, its totals or the balance.
+model FetchPurchase {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  piPaymentId String   @unique
+  productId   String
+  amount      Decimal  @db.Decimal(18, 7)
+  fetches     Int
+  txHash      String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

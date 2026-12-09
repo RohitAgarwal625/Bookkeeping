@@ -1,6 +1,7 @@
 import { config } from "./config";
 import { logger } from "./logger";
 import { Prisma } from "@prisma/client";
+import { findFetchPack, type FetchPack } from "./limits";
 
 /**
  * Standard product definition for the Bookkeeping app.
@@ -174,10 +175,33 @@ function assertNotCancelled(payment: PiPaymentResponse): void {
   }
 }
 
+/** The fetch pack a payment is for (its metadata.productId names one), or undefined. */
+export function fetchPackOf(payment: PiPaymentResponse): FetchPack | undefined {
+  const meta = payment.metadata || {};
+  return findFetchPack(meta.productId ?? meta.product_id);
+}
+
 /**
- * Validate that the payment matches the expected product specs.
+ * Validate that the payment matches the expected product specs: a fetch pack at exactly its
+ * price, or the Premium plan.
  */
 export function validateProductPayment(payment: PiPaymentResponse): void {
+  const pack = fetchPackOf(payment);
+  if (pack) {
+    if (
+      typeof payment.amount !== "number" ||
+      !Number.isFinite(payment.amount) ||
+      !new Prisma.Decimal(payment.amount).equals(pack.amount)
+    ) {
+      throw new PiApiError(
+        400,
+        "INVALID_PAYMENT_AMOUNT",
+        `Expected payment amount ${pack.amount} Pi for ${pack.fetches} fetches, but received ${payment.amount} Pi.`
+      );
+    }
+    return;
+  }
+
   // Amount check: exactly the product price (compared as Decimal, not float).
   if (
     typeof payment.amount !== "number" ||

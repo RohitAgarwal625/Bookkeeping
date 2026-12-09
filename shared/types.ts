@@ -26,10 +26,37 @@ export interface User {
   walletAddressSaves: number;
   /** Automatic fetches used (scans that added at least one entry); lifetime, never reset. */
   automaticFetches: number;
-  /** Automatic fetches allowed per user (25). */
+  /** Automatic fetches allowed: the free ones plus every fetch pack bought. */
   automaticFetchLimit: number;
+  /** Automatic fetches bought with Pi (fetch packs). */
+  purchasedFetches: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A fetch pack on sale (GET /api/users/me/fetch-packs); prices come only from the server. */
+export interface FetchPack {
+  productId: string;
+  /** Price in Pi. */
+  amount: number;
+  /** Automatic fetches it adds. */
+  fetches: number;
+}
+
+/** A fetch pack the user bought with Pi. Not a ledger entry. */
+export interface FetchPurchase {
+  id: string;
+  productId: string;
+  amount: number;
+  fetches: number;
+  txHash: string | null;
+  createdAt: string;
+}
+
+export interface FetchPacksResponse {
+  packs: FetchPack[];
+  /** Newest first. */
+  purchases: FetchPurchase[];
 }
 
 /** Contact belonging to a user. API returns computed totals. */

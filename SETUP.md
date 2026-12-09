@@ -190,6 +190,7 @@ The `vercel.json` is already configured with SPA rewrites.
 | GET | `/api/users/me` | The signed-in user `{user}` from the Bearer token (restores the session after a reload); 401 if the token is missing, invalid or expired |
 | PUT | `/api/users/:walletAddress` | Update your `displayName` (404 `NOT_FOUND` for any other id) |
 | PUT | `/api/users/me/wallet` | Save (or clear with `null`) the user's own public Pi wallet address (`G…`); one account per address (409 `WALLET_ALREADY_USED`) |
+| GET | `/api/users/me/fetch-packs` | Fetch packs on sale (1π→10 … 5π→100) and the user's own purchases |
 | POST | `/api/users/logout` | Sign out: deletes the current session (204); the token stops working. Other sessions of the user stay valid |
 | GET | `/api/contacts` | List contacts (with totals; only completed entries count) |
 | POST | `/api/contacts` | Create contact (409 `CONTACT_NAME_TAKEN` if another of your contacts has the same name, ignoring case and extra spaces; wallet address stored without whitespace and upper-cased, letters/digits only, 409 `DUPLICATE_CONTACT` if you already have it in any case/spacing) |
