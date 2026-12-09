@@ -13,6 +13,7 @@ import {
   usersApi,
 } from "../lib/api";
 import { createFetchPackPayment } from "../lib/piPayments";
+import { PI_PAYMENT_RESOLVED_EVENT } from "../lib/piAuth";
 import type {
   Contact,
   CreateContactInput,
@@ -209,8 +210,33 @@ export function useBookkeeping() {
     return res.user;
   }, []);
 
-  /** The fetch packs on sale and the user's own purchases. Throws on failure. */
-  const loadFetchPacks = useCallback(async (): Promise<FetchPacksResponse> => usersApi.fetchPacks(), []);
+  /**
+   * Reload the signed-in user from the server (fetches left, wallet address...). A fetch pack can
+   * be completed without the app seeing it finish (Pi Wallet round-trip, incomplete-payment path,
+   * approval retried by the Pi SDK), so the count is reloaded from here too. Errors are ignored.
+   */
+  const refreshUser = useCallback(async () => {
+    if (!auth.getToken()) return;
+    try {
+      const res = await usersApi.me();
+      setUser(res.user);
+    } catch {
+      /* keep the user we have */
+    }
+  }, []);
+
+  /** The fetch packs on sale and the user's own purchases (also reloads the fetch count). Throws on failure. */
+  const loadFetchPacks = useCallback(async (): Promise<FetchPacksResponse> => {
+    const [res] = await Promise.all([usersApi.fetchPacks(), refreshUser()]);
+    return res;
+  }, [refreshUser]);
+
+  // The backend finished an in-flight Pi payment (e.g. a fetch pack after a Pi Wallet round-trip).
+  useEffect(() => {
+    const onResolved = () => void refreshUser();
+    window.addEventListener(PI_PAYMENT_RESOLVED_EVENT, onResolved);
+    return () => window.removeEventListener(PI_PAYMENT_RESOLVED_EVENT, onResolved);
+  }, [refreshUser]);
 
   /**
    * Buy a fetch pack with Pi (opens the Pi payment sheet), then reload the user so the new
@@ -299,6 +325,7 @@ export function useBookkeeping() {
     addTransaction,
     importScannedTransactions,
     countAutomaticFetch,
+    refreshUser,
     loadFetchPacks,
     buyFetchPack,
     refundFetchPurchase,

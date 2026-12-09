@@ -297,7 +297,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
     bk.isAuthenticated && !isGuest && currentScreen !== "login"
       ? async () => {
           setRefreshNonce((n) => n + 1);
-          await bk.refreshAll();
+          await Promise.all([bk.refreshAll(), bk.refreshUser()]);
         }
       : currentScreen === "login"
         ? async () => {
@@ -305,6 +305,11 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
             window.location.reload();
           }
         : null;
+  // Automatic screen: reload the user so "fetches left" includes packs bought since sign-in.
+  const { refreshUser } = bk;
+  useEffect(() => {
+    if (currentScreen === "autoTransaction" && bk.isAuthenticated && !isGuest) void refreshUser();
+  }, [currentScreen, bk.isAuthenticated, isGuest, refreshUser]);
   // Landing page: the BOOKKEEPING title, measured to size the book logo above it.
   const loginTitleRef = useRef<HTMLHeadingElement>(null);
   // Landing buttons: "Connect via Pi" is drawn bigger so it is exactly as wide as "Continue as Guest"

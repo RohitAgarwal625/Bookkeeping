@@ -89,12 +89,13 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
     try {
       await buyFetchPack(pack);
       toast.success(`${pack.fetches} fetches added`);
-      await reload();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       toast.error(/cancel/i.test(msg) ? "Payment cancelled" : msg || "Payment failed. Please try again.");
     } finally {
       setBuying(null);
+      // Also after an error: the payment may still have gone through (the list and the count reload).
+      await reload();
     }
   };
 

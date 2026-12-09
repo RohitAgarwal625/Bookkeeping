@@ -25,6 +25,9 @@ export interface PiSession {
 
 let initPromise: Promise<void> | null = null;
 
+/** Fired on window when the backend finished an in-flight Pi payment (useBookkeeping reloads the user). */
+export const PI_PAYMENT_RESOLVED_EVENT = "bk:pi-payment-resolved";
+
 /**
  * Ensures Pi.init is called and awaited before any Pi SDK operation.
  * Prevents multiple concurrent initializations.
@@ -62,6 +65,8 @@ export async function onIncompletePaymentFound(payment: PiPaymentDTO): Promise<v
     const txid = payment.transaction?.txid;
     const res = await piPaymentsApi.incomplete(payment.identifier, txid);
     console.log("[Pi] Incomplete payment successfully resolved by backend:", res);
+    // A fetch pack finished this way added fetches on the server: let the app reload the user.
+    window.dispatchEvent(new Event(PI_PAYMENT_RESOLVED_EVENT));
   } catch (err) {
     console.error("[Pi] Error completing in-flight payment via backend:", err);
   }
