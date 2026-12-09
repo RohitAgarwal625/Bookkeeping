@@ -72,6 +72,18 @@ export default async function run({ api, db, pi }) {
       (await db.fetchPurchase.findUnique({ where: { id: p2 } })).refundStatus === null,
     JSON.stringify(noScope.body));
 
+  // PI_APP_WALLET_SEED isn't the app wallet's seed: pi-backend refuses to sign. Nothing sent:
+  // the A2U payment is cancelled (it would block the next one) and the fetches come back.
+  pi.a2u.wrongAppWallet = true;
+  const wrongSeed = await refund(A, p2);
+  pi.a2u.wrongAppWallet = false;
+  const wrongRow = await db.fetchPurchase.findUnique({ where: { id: p2 } });
+  const lastA2U = [...pi.payments.values()].filter((x) => x.direction === "app_to_user").at(-1);
+  check("wrong app wallet seed -> 503 REFUNDS_UNAVAILABLE, payment cancelled, fetches restored, not pending",
+    wrongSeed.status === 503 && wrongSeed.body.error === "REFUNDS_UNAVAILABLE" && (await me(A)).purchasedFetches === 10 &&
+      wrongRow.refundStatus === null && lastA2U?.status.cancelled === true,
+    JSON.stringify(wrongSeed.body));
+
   // Pi API can't create the payment: nothing sent, fetches back.
   pi.a2u.createFails = true;
   const noCreate = await refund(A, p2);

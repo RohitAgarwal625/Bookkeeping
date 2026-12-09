@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma";
 import { logger } from "../lib/logger";
 import { automaticFetchLimit } from "../lib/limits";
 import { serializeFetchPurchase, serializeUser } from "../lib/serializers";
-import { A2U_TX_VALID_MS, A2UNotConfiguredError, describeA2UError, isDefinitiveSubmitRejection, newA2UClient } from "../lib/piA2U";
+import { A2U_TX_VALID_MS, A2UNotConfiguredError, describeA2UError, isDefinitiveSubmitRejection, isWrongAppWalletSeed, newA2UClient } from "../lib/piA2U";
 
 /**
  * Purchases whose refund is running in this process right now. A second request for the same
@@ -32,7 +32,8 @@ const inProgress = (res: Response, message: string) =>
  *  4. Complete the payment with the Pi API, then mark the purchase "refunded".
  * 200 { purchase, user }. 404 PURCHASE_NOT_FOUND, 409 ALREADY_REFUNDED / FETCHES_USED /
  * REFUND_IN_PROGRESS, 403 PI_WALLET_SCOPE_REQUIRED (no wallet_address scope; fetches restored),
- * 502 REFUND_FAILED (fetches restored), 503 REFUNDS_UNAVAILABLE.
+ * 502 REFUND_FAILED (fetches restored), 503 REFUNDS_UNAVAILABLE (A2U not configured, or the app wallet
+ * seed doesn't match the payment's from_address: payment cancelled, fetches restored).
  */
 export async function refundFetchPurchase(
   req: Request,
@@ -158,6 +159,19 @@ export async function refundFetchPurchase(
       try {
         txid = await pi.submitPayment(paymentId);
       } catch (err) {
+        // PI_APP_WALLET_SEED isn't the app wallet's seed: nothing was signed or sent. Cancel the
+        // A2U payment (Pi allows only one ongoing A2U payment per user) and give the fetches back.
+        if (isWrongAppWalletSeed(err)) {
+          await pi.cancelPayment(paymentId).catch((cancelErr: unknown) =>
+            logger.error({ failure: describeA2UError(cancelErr), paymentId }, "Could not cancel the unsigned A2U payment")
+          );
+          await release("PI_APP_WALLET_SEED is not the seed of the app wallet (payment from_address)", err, {
+            status: 503,
+            error: "REFUNDS_UNAVAILABLE",
+            message: "Refunds are not available right now. Your fetches are back; please try again later.",
+          });
+          return;
+        }
         if (isDefinitiveSubmitRejection(err)) {
           await pi.cancelPayment(paymentId).catch((cancelErr: unknown) =>
             logger.error({ failure: describeA2UError(cancelErr), paymentId }, "Could not cancel the refused A2U payment")

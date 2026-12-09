@@ -54,6 +54,15 @@ export function isDefinitiveSubmitRejection(err: unknown): boolean {
   return typeof status === "number" && status >= 400 && status < 500;
 }
 
+/**
+ * True when pi-backend refused to sign because PI_APP_WALLET_SEED is not the seed of the app
+ * wallet Pi sends A2U payments from (the payment's from_address). It throws before building or
+ * submitting anything, so nothing was sent; it is a configuration error, not a network one.
+ */
+export function isWrongAppWalletSeed(err: unknown): boolean {
+  return err instanceof Error && /private seed of your app wallet/i.test(err.message);
+}
+
 /** A Stellar transaction built by pi-backend is valid for 180 s; after that it can never land. */
 export const A2U_TX_VALID_MS = 180 * 1000;
 

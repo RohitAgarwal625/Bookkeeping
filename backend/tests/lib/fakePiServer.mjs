@@ -32,6 +32,8 @@ export function startFakePi({ port, apiKey }) {
     createFails: false,
     // POST /v2/payments answers 401 missing_scope (the user never allowed the wallet_address scope).
     createMissingScope: false,
+    // Created A2U payments come from another wallet than the app's seed (wrong PI_APP_WALLET_SEED).
+    wrongAppWallet: false,
     // POST /transactions: null (accept), "reject" (400, not applied), "drop" (no answer, not
     // applied), "dropAfterApply" (applied and linked to the payment, then no answer)
     submitMode: null,
@@ -185,7 +187,8 @@ export function startFakePi({ port, apiKey }) {
         const id = `a2u_${++a2uSeq}`;
         const created = {
           identifier: id, user_uid: args.uid, amount: args.amount, memo: args.memo, metadata: args.metadata,
-          from_address: TEST_APP_KEYPAIR.publicKey(), to_address: userWallets.get(args.uid),
+          from_address: a2u.wrongAppWallet ? StellarSdk.Keypair.random().publicKey() : TEST_APP_KEYPAIR.publicKey(),
+          to_address: userWallets.get(args.uid),
           direction: "app_to_user", created_at: new Date().toISOString(), network: "Pi Testnet",
           status: { developer_approved: true, transaction_verified: false, developer_completed: false, cancelled: false, user_cancelled: false },
           transaction: null,
