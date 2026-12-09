@@ -154,6 +154,15 @@ model FetchPurchase {
   fetches     Int
   txHash      String?
   createdAt   DateTime @default(now())
+  // Refund (A2U, app to user) of this pack: null = not refunded; "pending" = the pack's fetches
+  // were taken back and the Pi is being sent; "refunded" = the Pi payment was completed.
+  refundStatus    String?
+  // The A2U payment on the Pi API, its blockchain transaction, when it was last submitted
+  // (a transaction is valid for 180 s, so after that an unlinked one can't land anymore).
+  refundPaymentId String?   @unique
+  refundTxid      String?
+  refundSubmitAt  DateTime?
+  refundedAt      DateTime?
 
   @@index([userId, createdAt])
 }

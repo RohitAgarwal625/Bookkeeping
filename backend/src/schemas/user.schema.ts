@@ -33,3 +33,8 @@ export const updateWalletSchema = z.object({
     confirmReset: z.boolean().optional(),
   }),
 });
+
+/** POST /api/users/me/fetch-purchases/:id/refund */
+export const fetchPurchaseIdSchema = z.object({
+  params: z.object({ id: z.string().min(1).max(100) }),
+});

@@ -34,6 +34,10 @@ export function serializeFetchPurchase(purchase: FetchPurchase) {
     fetches: purchase.fetches,
     txHash: purchase.txHash,
     createdAt: purchase.createdAt.toISOString(),
+    // null = not refunded, "pending" = being refunded (fetches already taken back), "refunded".
+    refundStatus: purchase.refundStatus as "pending" | "refunded" | null,
+    refundTxid: purchase.refundTxid,
+    refundedAt: purchase.refundedAt?.toISOString() ?? null,
   };
 }
 

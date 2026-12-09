@@ -131,6 +131,7 @@ railway link
 # LOG_LEVEL     → info
 # PI_NETWORK_API_KEY  → the app's Server API Key from the Pi Developer Portal (secret; approve/complete fail without it)
 # PI_PLATFORM_API_URL → optional, defaults to https://api.minepi.com
+# PI_APP_WALLET_SEED  → the app wallet's secret seed (S..., secret; fetch pack refunds (A2U) answer 503 without it)
 # JWT_SECRET    → not used yet (Phase 4)
 
 # Deploy
@@ -170,6 +171,7 @@ The `vercel.json` is already configured with SPA rewrites.
 | `LOG_LEVEL` | Backend `.env` / Railway | `info` |
 | `JWT_SECRET` | Backend `.env` / Railway | Not used yet (Phase 4 token verification) |
 | `PI_NETWORK_API_KEY` | Backend `.env` / Railway | **Secret.** The app's Server API Key (Pi Developer Portal). Required for Pi payment approve/complete (`PI_API_KEY` also accepted) |
+| `PI_APP_WALLET_SEED` | Backend `.env` / Railway | **Secret.** The app wallet's secret seed (`S…`, 56 chars, Pi Developer Portal). Signs A2U payments (fetch pack refunds); without it refunds answer 503 `REFUNDS_UNAVAILABLE`. Must be the wallet of the network in `PI_NETWORK` |
 | `PI_PLATFORM_API_URL` | Backend `.env` / Railway | Optional. Pi Platform API base URL, default `https://api.minepi.com` |
 | `PI_API_TIMEOUT_MS` | Backend `.env` / Railway | Optional. Milliseconds before a Pi Platform API call is aborted (504 `PI_API_TIMEOUT`), default `10000` |
 | `ALLOW_UID_LOGIN` | Tests only (`tests/lib/backend.mjs`) | Leave **unset** everywhere else. `true` re-enables the unverified `GET /api/users/:walletAddress` login; without it that route answers 410 `UID_LOGIN_DISABLED` and users sign in with `POST /api/auth/pi` (AUD-01) |
@@ -191,6 +193,7 @@ The `vercel.json` is already configured with SPA rewrites.
 | PUT | `/api/users/:walletAddress` | Update your `displayName` (404 `NOT_FOUND` for any other id) |
 | PUT | `/api/users/me/wallet` | Save (or clear with `null`) the user's own public Pi wallet address (`G…`); one account per address (409 `WALLET_ALREADY_USED`) |
 | GET | `/api/users/me/fetch-packs` | Fetch packs on sale (1π→10 … 5π→100) and the user's own purchases |
+| POST | `/api/users/me/fetch-purchases/:id/refund` | Refund a fetch pack (A2U: the app wallet sends the Pi back) while all its fetches are unused |
 | POST | `/api/users/logout` | Sign out: deletes the current session (204); the token stops working. Other sessions of the user stay valid |
 | GET | `/api/contacts` | List contacts (with totals; only completed entries count) |
 | POST | `/api/contacts` | Create contact (409 `CONTACT_NAME_TAKEN` if another of your contacts has the same name, ignoring case and extra spaces; wallet address stored without whitespace and upper-cased, letters/digits only, 409 `DUPLICATE_CONTACT` if you already have it in any case/spacing) |

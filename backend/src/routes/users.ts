@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { countAutomaticFetch, getFetchPacks, getMe, getOrCreateUser, logout, updateMyWallet, updateUser } from "../controllers/users.controller";
+import { refundFetchPurchase } from "../controllers/fetchRefunds.controller";
 import { sessionAuth } from "../middleware/auth";
 import { validate } from "../middleware/validate";
-import { getUserSchema, updateUserSchema, updateWalletSchema } from "../schemas/user.schema";
+import { fetchPurchaseIdSchema, getUserSchema, updateUserSchema, updateWalletSchema } from "../schemas/user.schema";
 import { authLimiter, readLimiter, writeLimiter } from "../middleware/rateLimiter";
 
 const router = Router();
@@ -23,6 +24,9 @@ router.post("/me/automatic-fetches", sessionAuth, writeLimiter, countAutomaticFe
 // Authenticated: the fetch packs on sale and the user's own purchases.
 // Must stay above GET /:walletAddress, like /me.
 router.get("/me/fetch-packs", sessionAuth, readLimiter, getFetchPacks);
+
+// Authenticated: refund one of the user's fetch packs (A2U Pi payment from the app wallet).
+router.post("/me/fetch-purchases/:id/refund", sessionAuth, writeLimiter, validate(fetchPurchaseIdSchema), refundFetchPurchase);
 
 // Authenticated: the signed-in user (restores the session after a page reload).
 // Must stay above GET /:walletAddress, or "me" would be taken as a wallet address.
