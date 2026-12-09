@@ -63,6 +63,15 @@ export default async function run({ api, db, pi }) {
     (await me(A)).purchasedFetches === 10 && (await db.fetchPurchase.findUnique({ where: { id: p2 } })).refundStatus === null);
   await db.user.update({ where: { id: ana.user.id }, data: { automaticFetches: 0 } });
 
+  // The user never allowed the "wallet_address" scope: Pi refuses the A2U payment (401 missing_scope).
+  pi.a2u.createMissingScope = true;
+  const noScope = await refund(A, p2);
+  pi.a2u.createMissingScope = false;
+  check("missing wallet_address scope -> 403 PI_WALLET_SCOPE_REQUIRED, fetches restored, not pending",
+    noScope.status === 403 && noScope.body.error === "PI_WALLET_SCOPE_REQUIRED" && (await me(A)).purchasedFetches === 10 &&
+      (await db.fetchPurchase.findUnique({ where: { id: p2 } })).refundStatus === null,
+    JSON.stringify(noScope.body));
+
   // Pi API can't create the payment: nothing sent, fetches back.
   pi.a2u.createFails = true;
   const noCreate = await refund(A, p2);

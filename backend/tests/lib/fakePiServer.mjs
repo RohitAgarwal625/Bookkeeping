@@ -30,6 +30,8 @@ export function startFakePi({ port, apiKey }) {
   const horizonTxs = []; // { hash, memo, amount, destination, source }
   const a2u = {
     createFails: false,
+    // POST /v2/payments answers 401 missing_scope (the user never allowed the wallet_address scope).
+    createMissingScope: false,
     // POST /transactions: null (accept), "reject" (400, not applied), "drop" (no answer, not
     // applied), "dropAfterApply" (applied and linked to the payment, then no answer)
     submitMode: null,
@@ -175,6 +177,9 @@ export function startFakePi({ port, apiKey }) {
       // A2U: the app creates a payment to a user.
       if (req.method === "POST" && req.url === "/v2/payments") {
         if (a2u.createFails) return send(500, { error: "internal_error" });
+        if (a2u.createMissingScope) {
+          return send(401, { error: "missing_scope", error_message: 'User hasn\'t authorized "wallet_address" scope for you to access the public key.' });
+        }
         const { payment: args } = JSON.parse(raw || "{}");
         if (!userWallets.has(args.uid)) userWallets.set(args.uid, StellarSdk.Keypair.random().publicKey());
         const id = `a2u_${++a2uSeq}`;

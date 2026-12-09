@@ -1,7 +1,7 @@
 /**
  * Pi Network authentication and SDK initialization helpers.
  *
- * STEP 1 – Pi.init then Pi.authenticate (browser) with ["username", "payments"] scopes.
+ * STEP 1 – Pi.init then Pi.authenticate (browser) with the PI_SCOPES ("username", "payments", "wallet_address").
  * STEP 2 – Send the Pi accessToken to the backend (POST /api/auth/pi). The backend
  *           verifies it with Pi (/v2/me) and returns a session for the verified user.
  *
@@ -72,6 +72,13 @@ export async function onIncompletePaymentFound(payment: PiPaymentDTO): Promise<v
   }
 }
 
+/**
+ * Scopes asked for at sign-in and before any Pi payment. "wallet_address" is required by Pi for
+ * app-to-user (A2U) payments such as fetch pack refunds: without it the Pi API refuses to create
+ * the payment (401 missing_scope). Pi asks the user once, then remembers the answer.
+ */
+export const PI_SCOPES = ["username", "payments", "wallet_address"];
+
 let paymentsScopePromise: Promise<void> | null = null;
 
 /**
@@ -84,7 +91,7 @@ let paymentsScopePromise: Promise<void> | null = null;
 export async function ensurePiPaymentsScope(): Promise<void> {
   await ensurePiInitialized();
   if (!paymentsScopePromise) {
-    paymentsScopePromise = window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound)
+    paymentsScopePromise = window.Pi.authenticate(PI_SCOPES, onIncompletePaymentFound)
       .then(() => undefined)
       .catch((err: unknown) => {
         paymentsScopePromise = null;
@@ -103,11 +110,8 @@ export async function signInWithPi(): Promise<PiSession> {
   // STEP 1a – Initialise the SDK
   await ensurePiInitialized();
 
-  // STEP 1b – Authenticate: request "username" and "payments" scopes
-  const piAuth = await window.Pi.authenticate(
-    ["username", "payments"],
-    onIncompletePaymentFound
-  );
+  // STEP 1b – Authenticate: request the PI_SCOPES (username, payments, wallet_address)
+  const piAuth = await window.Pi.authenticate(PI_SCOPES, onIncompletePaymentFound);
   // This page load now has the payments scope (fetch packs don't need to authenticate again).
   paymentsScopePromise = Promise.resolve();
 

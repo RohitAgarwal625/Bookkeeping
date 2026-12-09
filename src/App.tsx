@@ -189,7 +189,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   /**
    * Pi Network sign-in:
    *   1. Pi.init({ version: "2.0" })
-   *   2. Pi.authenticate(["username", "payments"], onIncompletePaymentFound)
+   *   2. Pi.authenticate(PI_SCOPES = ["username", "payments", "wallet_address"], onIncompletePaymentFound)
    *   3. POST accessToken → backend (/api/auth/pi) verifies it with Pi → session + uid + username
    *   4. Use the backend-verified uid/username as the user's identity (never the browser-supplied values)
    */

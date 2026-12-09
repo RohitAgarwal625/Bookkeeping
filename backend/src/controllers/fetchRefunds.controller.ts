@@ -31,7 +31,8 @@ const inProgress = (res: Response, message: string) =>
  *     can no longer land (180 s validity + 60 s margin) and Pi has linked none.
  *  4. Complete the payment with the Pi API, then mark the purchase "refunded".
  * 200 { purchase, user }. 404 PURCHASE_NOT_FOUND, 409 ALREADY_REFUNDED / FETCHES_USED /
- * REFUND_IN_PROGRESS, 502 REFUND_FAILED (fetches restored), 503 REFUNDS_UNAVAILABLE.
+ * REFUND_IN_PROGRESS, 403 PI_WALLET_SCOPE_REQUIRED (no wallet_address scope; fetches restored),
+ * 502 REFUND_FAILED (fetches restored), 503 REFUNDS_UNAVAILABLE.
  */
 export async function refundFetchPurchase(
   req: Request,
@@ -86,7 +87,16 @@ export async function refundFetchPurchase(
     let purchase: FetchPurchase = reserved.purchase;
 
     // Nothing was sent: give the fetches back and clear the refund, so the user can try again.
-    const release = async (reason: string, err?: unknown) => {
+    // `answer` overrides the default 502 REFUND_FAILED reply.
+    const release = async (
+      reason: string,
+      err?: unknown,
+      answer: { status: number; error: string; message: string } = {
+        status: 502,
+        error: "REFUND_FAILED",
+        message: "The refund could not be sent. Your fetches are back; please try again later.",
+      }
+    ) => {
       logger.error(
         { failure: err === undefined ? undefined : describeA2UError(err), purchaseId, paymentId: purchase.refundPaymentId },
         `Fetch pack refund failed: ${reason}`
@@ -98,10 +108,7 @@ export async function refundFetchPurchase(
         }),
         prisma.user.update({ where: { id: userId }, data: { purchasedFetches: { increment: purchase.fetches } } }),
       ]);
-      res.status(502).json({
-        error: "REFUND_FAILED",
-        message: "The refund could not be sent. Your fetches are back; please try again later.",
-      });
+      res.status(answer.status).json({ error: answer.error, message: answer.message });
     };
 
     // 2. Create the A2U payment.
@@ -116,6 +123,18 @@ export async function refundFetchPurchase(
           uid: req.user!.piWalletAddress,
         });
       } catch (err) {
+        // Pi sends A2U payments only to users who allowed the app the "wallet_address" scope
+        // (401 missing_scope otherwise). The app asks for it before refunding; if the user said no,
+        // tell them what to allow instead of a generic failure.
+        const piError = (err as { response?: { status?: unknown; data?: { error?: unknown } } } | null)?.response;
+        if (piError?.status === 401 && piError.data?.error === "missing_scope") {
+          await release("the user hasn't allowed the wallet_address scope", err, {
+            status: 403,
+            error: "PI_WALLET_SCOPE_REQUIRED",
+            message: "To get the refund, allow Bookkeeping to use your Pi wallet address when Pi asks, then try again. Your fetches are back.",
+          });
+          return;
+        }
         await release("could not create the A2U payment", err);
         return;
       }

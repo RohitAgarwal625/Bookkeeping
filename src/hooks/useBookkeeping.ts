@@ -13,7 +13,7 @@ import {
   usersApi,
 } from "../lib/api";
 import { createFetchPackPayment } from "../lib/piPayments";
-import { PI_PAYMENT_RESOLVED_EVENT } from "../lib/piAuth";
+import { PI_PAYMENT_RESOLVED_EVENT, ensurePiPaymentsScope } from "../lib/piAuth";
 import type {
   Contact,
   CreateContactInput,
@@ -251,6 +251,9 @@ export function useBookkeeping() {
 
   /** Refund a fetch pack (A2U) and keep the user's new fetch count. Throws on failure (ApiError). */
   const refundFetchPurchase = useCallback(async (purchaseId: string) => {
+    // Pi sends the refund (A2U) only if the user allowed the "wallet_address" scope: ask for it
+    // first (a session restored after a reload, or signed in before this scope was added, lacks it).
+    await ensurePiPaymentsScope();
     const res = await usersApi.refundFetchPurchase(purchaseId);
     setUser(res.user);
     return res.purchase;
