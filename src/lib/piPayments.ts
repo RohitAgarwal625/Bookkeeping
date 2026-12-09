@@ -139,7 +139,12 @@ export async function createFetchPackPayment(pack: { productId: string; amount: 
       settled = true;
       reject(err instanceof Error ? err : new Error(String(err)));
     };
-    window.Pi.createPayment(
+    // In the Pi Browser, Pi.createPayment returns nothing (not a Promise): the outcome arrives only
+    // through the callbacks below. Chaining .catch on its result threw a TypeError that was shown as
+    // a toast while the payment itself went on and completed.
+    let started: unknown;
+    try {
+      started = window.Pi.createPayment(
       {
         amount: pack.amount,
         memo: `Bookkeeping.pi: ${pack.fetches} Automatic fetches`,
@@ -172,7 +177,15 @@ export async function createFetchPackPayment(pack: { productId: string; amount: 
           fail(error);
         },
       }
-    ).catch(fail);
+      );
+    } catch (err) {
+      fail(err);
+      return;
+    }
+    // Some SDK versions may return a Promise: only then listen for its rejection.
+    if (started && typeof (started as Promise<unknown>).catch === "function") {
+      (started as Promise<unknown>).catch(fail);
+    }
   });
 }
 
