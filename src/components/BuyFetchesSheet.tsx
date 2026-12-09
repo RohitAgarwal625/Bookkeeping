@@ -74,7 +74,8 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
 
   const handleRefund = async (p: FetchPurchase) => {
     if (busy) return;
-    if (confirmRefund !== p.id) {
+    // "Check refund" (a refund already started) runs at once: nothing new is sent, so no confirm step.
+    if (p.refundStatus !== "pending" && confirmRefund !== p.id) {
       setConfirmRefund(p.id);
       return;
     }
