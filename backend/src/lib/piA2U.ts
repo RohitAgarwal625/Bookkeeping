@@ -56,3 +56,20 @@ export function isDefinitiveSubmitRejection(err: unknown): boolean {
 
 /** A Stellar transaction built by pi-backend is valid for 180 s; after that it can never land. */
 export const A2U_TX_VALID_MS = 180 * 1000;
+
+/**
+ * What to log about a failed A2U step: the error's message, Pi's or Horizon's HTTP status and
+ * answer body (Pi's error_message, Horizon's result_codes). Never the request (its headers hold
+ * the API key) or anything else from the error object.
+ */
+export function describeA2UError(err: unknown): Record<string, unknown> {
+  if (!(err instanceof Error)) return { message: String(err) };
+  const e = err as Error & { code?: unknown; response?: { status?: unknown; data?: unknown } };
+  return {
+    name: e.name,
+    message: e.message,
+    code: e.code,
+    status: e.response?.status,
+    data: e.response?.data,
+  };
+}

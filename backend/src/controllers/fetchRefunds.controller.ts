@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma";
 import { logger } from "../lib/logger";
 import { automaticFetchLimit } from "../lib/limits";
 import { serializeFetchPurchase, serializeUser } from "../lib/serializers";
-import { A2U_TX_VALID_MS, A2UNotConfiguredError, isDefinitiveSubmitRejection, newA2UClient } from "../lib/piA2U";
+import { A2U_TX_VALID_MS, A2UNotConfiguredError, describeA2UError, isDefinitiveSubmitRejection, newA2UClient } from "../lib/piA2U";
 
 /**
  * Purchases whose refund is running in this process right now. A second request for the same
@@ -87,7 +87,10 @@ export async function refundFetchPurchase(
 
     // Nothing was sent: give the fetches back and clear the refund, so the user can try again.
     const release = async (reason: string, err?: unknown) => {
-      logger.error({ err, purchaseId, paymentId: purchase.refundPaymentId }, `Fetch pack refund failed: ${reason}`);
+      logger.error(
+        { failure: err === undefined ? undefined : describeA2UError(err), purchaseId, paymentId: purchase.refundPaymentId },
+        `Fetch pack refund failed: ${reason}`
+      );
       await prisma.$transaction([
         prisma.fetchPurchase.update({
           where: { id: purchase.id },
@@ -138,12 +141,12 @@ export async function refundFetchPurchase(
       } catch (err) {
         if (isDefinitiveSubmitRejection(err)) {
           await pi.cancelPayment(paymentId).catch((cancelErr: unknown) =>
-            logger.error({ err: cancelErr, paymentId }, "Could not cancel the refused A2U payment")
+            logger.error({ failure: describeA2UError(cancelErr), paymentId }, "Could not cancel the refused A2U payment")
           );
           await release("Horizon refused the transaction", err);
           return;
         }
-        logger.error({ err, purchaseId, paymentId }, "A2U submit got no clear answer; the refund stays pending");
+        logger.error({ failure: describeA2UError(err), purchaseId, paymentId }, "A2U submit got no clear answer; the refund stays pending");
         inProgress(res, "Your refund is being sent. Please check again in a few minutes.");
         return;
       }
@@ -157,7 +160,7 @@ export async function refundFetchPurchase(
       try {
         await pi.completePayment(paymentId, txid);
       } catch (err) {
-        logger.error({ err, purchaseId, paymentId, txid }, "A2U complete failed; the refund stays pending");
+        logger.error({ failure: describeA2UError(err), purchaseId, paymentId, txid }, "A2U complete failed; the refund stays pending");
         inProgress(res, "Your refund was sent and is being confirmed. Please check again in a few minutes.");
         return;
       }
