@@ -29,6 +29,15 @@ function fmtPurchaseDate(iso: string): string {
  * Bottom sheet on the Automatic screen: the fetch packs to buy with Pi (1 π - 10 fetches, ...)
  * and the user's own purchases. Purchases are app fees, not ledger entries.
  */
+/**
+ * Close a toast after `ms` even if Sonner paused it. Sonner pauses a toast while the toaster is
+ * "expanded" and un-expands only on mouseleave, which never fires on touch screens (Pi Browser):
+ * a tap near the refund toast left it on screen until swiped away.
+ */
+const autoDismiss = (id: string | number, ms = 5000) => {
+  window.setTimeout(() => toast.dismiss(id), ms);
+};
+
 export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, refundFetchPurchase, fetchesLeft }: BuyFetchesSheetProps) {
   const [packs, setPacks] = useState<FetchPack[] | null>(null);
   const [purchases, setPurchases] = useState<FetchPurchase[]>([]);
@@ -73,10 +82,10 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
     setRefunding(p.id);
     try {
       await refundFetchPurchase(p.id);
-      toast.success(`${p.amount} π refunded to your Pi wallet`);
+      autoDismiss(toast.success(`${p.amount} π refunded to your Pi wallet`));
     } catch (err) {
       const msg = err instanceof Error && err.message ? err.message : "Refund failed. Please try again later.";
-      toast.error(msg);
+      autoDismiss(toast.error(msg));
     } finally {
       setRefunding(null);
       await reload();
