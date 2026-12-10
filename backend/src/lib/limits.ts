@@ -4,8 +4,7 @@ import type { Response } from "express";
  * Free Automatic fetches (Automatic Transaction scans that added at least one entry) every
  * user gets, for the account's lifetime. Auto Sync's scans don't count.
  */
-// TEMPORARY: 1 so fetch packs can be tested; set back to 25 when testing is done.
-export const FREE_AUTOMATIC_FETCHES = 1;
+export const FREE_AUTOMATIC_FETCHES = 5;
 
 /**
  * Fetch packs a user can buy with Pi (User-to-App payment). The server is the only source of

@@ -588,8 +588,8 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
             if (saved.added > 0) await bk.countAutomaticFetch().catch(() => {});
             return saved;
           }}
-          fetchesLeft={bk.user ? Math.max(0, (bk.user.automaticFetchLimit ?? 25) - (bk.user.automaticFetches ?? 0)) : undefined}
-          fetchLimit={bk.user?.automaticFetchLimit ?? 25}
+          fetchesLeft={bk.user ? Math.max(0, (bk.user.automaticFetchLimit ?? 5) - (bk.user.automaticFetches ?? 0)) : undefined}
+          fetchLimit={bk.user?.automaticFetchLimit ?? 5}
           loadFetchPacks={bk.isAuthenticated && !isGuest ? bk.loadFetchPacks : undefined}
           buyFetchPack={bk.isAuthenticated && !isGuest ? bk.buyFetchPack : undefined}
           refundFetchPurchase={bk.isAuthenticated && !isGuest ? bk.refundFetchPurchase : undefined}
