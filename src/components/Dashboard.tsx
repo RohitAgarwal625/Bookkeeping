@@ -208,7 +208,7 @@ export function Dashboard({
   ].join(" ");
 
   return (
-    <div className={`size-full flex flex-col ${isGuest ? "bg-background" : "bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]"} relative`}>
+    <div className={`size-full min-h-[100dvh] flex flex-col ${isGuest ? "bg-background" : "bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]"} relative`}>
       {/* Header (Welcome bar) and its bell dropdown: stuck to the top, they never scroll away */}
       <div ref={topBarRef} style={{ position: "sticky", top: 0, zIndex: 30 }}>
       <header className={`${isGuest ? "bg-background border-b border-gray-100 dark:border-border" : "bg-white dark:bg-card shadow-sm border-b border-transparent dark:border-border"} px-6 py-4 flex justify-between items-center z-20 relative`}>
