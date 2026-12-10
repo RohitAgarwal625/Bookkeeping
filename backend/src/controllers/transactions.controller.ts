@@ -186,7 +186,7 @@ export async function importTransactions(
     if (automatic === true) {
       const fetchUser = await prisma.user.findUniqueOrThrow({
         where: { id: userId },
-        select: { automaticFetches: true, purchasedFetches: true },
+        select: { automaticFetches: true, purchasedFetches: true, inAppPayments: true },
       });
       const limit = automaticFetchLimit(fetchUser);
       if (fetchUser.automaticFetches >= limit) {

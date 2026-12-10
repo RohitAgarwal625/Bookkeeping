@@ -25,6 +25,8 @@ interface PayScreenProps {
   /** The user's own Pi wallet address (Settings → Profile); the server needs it to find the payment on the blockchain. */
   userWalletAddress?: string;
   onOpenSettings?: () => void;
+  /** In-app payments still to send to earn 1 free fetch (signed-in users only). */
+  paymentsToNextFetch?: number;
 }
 
 type ScreenState = "form" | "success";
@@ -52,7 +54,7 @@ const isPayNoticeHidden = () => {
   try { return localStorage.getItem(HIDE_PAY_NOTICE_KEY) === "1"; } catch { return false; }
 };
 
-export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, onAddPioneer, onNavigateToLedger, onPaymentConfirmed, userWalletAddress, onOpenSettings }: PayScreenProps) {
+export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, onAddPioneer, onNavigateToLedger, onPaymentConfirmed, userWalletAddress, onOpenSettings, paymentsToNextFetch }: PayScreenProps) {
   const contactList = contacts || [];
   const intents = usePaymentIntents();
 
@@ -598,7 +600,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
   // ── Payment Form (default) ─────────────────────────────────────────────
   return (
     <div className="bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]" style={{ height: "100dvh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <Header onBack={onBack} />
+      <Header onBack={onBack} paymentsToNextFetch={paymentsToNextFetch} />
 
       {/* Form content: fits the viewport, no scrolling */}
       <div style={{ flex: 1, minHeight: 0, overflow: "hidden", padding: "12px 16px 0" }}>
@@ -938,7 +940,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
 }
 
 // ── Shared header: "Payment Details" centred between two equal 36px slots ──────
-function Header({ onBack, hideBack = false }: { onBack: () => void; hideBack?: boolean }) {
+function Header({ onBack, hideBack = false, paymentsToNextFetch }: { onBack: () => void; hideBack?: boolean; paymentsToNextFetch?: number }) {
   return (
     <header className="flex-shrink-0 bg-white dark:bg-card shadow-sm border-b border-gray-200 dark:border-border">
       <div className="px-6 py-4 flex items-center justify-between">
@@ -952,7 +954,14 @@ function Header({ onBack, hideBack = false }: { onBack: () => void; hideBack?: b
             </button>
           )}
         </div>
-        <h1 className="font-bold text-gray-900 dark:text-foreground text-lg text-center">Payment Details</h1>
+        <div className="text-center">
+          <h1 className="font-bold text-gray-900 dark:text-foreground text-lg">Payment Details</h1>
+          {paymentsToNextFetch !== undefined && (
+            <p className="text-xs leading-tight mt-0.5 text-[#B55A38]">
+              You are <span className="font-bold">{paymentsToNextFetch}</span> {paymentsToNextFetch === 1 ? "payment" : "payments"} away to earn <span className="font-bold">1</span> free fetch credit
+            </p>
+          )}
+        </div>
         <div className="w-9 flex-shrink-0" aria-hidden="true" />{/* same width as the back slot: keeps the title centred */}
       </div>
     </header>

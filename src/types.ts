@@ -175,6 +175,10 @@ export interface User {
   automaticFetchLimit?: number;
   /** Automatic fetches bought with Pi (fetch packs). */
   purchasedFetches?: number;
+  /** Confirmed in-app payments the user sent; every 5 earn 1 free Automatic fetch. */
+  inAppPayments?: number;
+  /** In-app payments still to send to earn the next free fetch (1-5). */
+  paymentsToNextFetch?: number;
   createdAt: string;
 }
 

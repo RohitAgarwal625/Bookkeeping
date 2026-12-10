@@ -295,6 +295,9 @@ async function confirmWith(intentId: string, rec: HorizonPaymentRecord): Promise
         ...(senderContact && !intent.contactId ? { contactId: senderContact.id } : {}),
       },
     });
+    // One more in-app payment sent (every 5 earn the sender 1 free Automatic fetch). Counted
+    // here, once: only a pending/failed intent gets this far, and it is confirmed just above.
+    await tx.user.update({ where: { id: intent.senderId }, data: { inAppPayments: { increment: 1 } } });
     return { kind: "done", intent: confirmed };
   });
 }

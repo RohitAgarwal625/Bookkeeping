@@ -306,9 +306,10 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           }
         : null;
   // Automatic screen: reload the user so "fetches left" includes packs bought since sign-in.
+  // Pay screen: reload it so "payments away to earn 1 free fetch" counts payments confirmed since.
   const { refreshUser } = bk;
   useEffect(() => {
-    if (currentScreen === "autoTransaction" && bk.isAuthenticated && !isGuest) void refreshUser();
+    if ((currentScreen === "autoTransaction" || currentScreen === "pay") && bk.isAuthenticated && !isGuest) void refreshUser();
   }, [currentScreen, bk.isAuthenticated, isGuest, refreshUser]);
   // Landing page: the BOOKKEEPING title, measured to size the book logo above it.
   const loginTitleRef = useRef<HTMLHeadingElement>(null);
@@ -364,6 +365,8 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
     await Promise.all([
       bk.refreshContacts(),
       bk.refreshSummary(),
+      bk.refreshUser(), // "payments away to earn 1 free fetch" and the fetch limit changed
+
       (async () => {
         if (!customerName || !contactId) return;
         try {
@@ -675,6 +678,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           onPaymentConfirmed={handlePaymentConfirmed}
           userWalletAddress={bk.user?.walletPublicKey ?? ""}
           onOpenSettings={() => handleNavigate("settings")}
+          paymentsToNextFetch={bk.user && !isGuest ? bk.user.paymentsToNextFetch : undefined}
         />
         <Toaster position="bottom-center" />
       </>

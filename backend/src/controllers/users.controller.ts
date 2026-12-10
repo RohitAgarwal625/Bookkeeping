@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { serializeFetchPurchase, serializeUser } from "../lib/serializers";
-import { automaticFetchLimit, FETCH_PACKS, FREE_AUTOMATIC_FETCHES, sendAutomaticFetchLimitReached } from "../lib/limits";
+import { automaticFetchLimit, FETCH_PACKS, FREE_AUTOMATIC_FETCHES, PAYMENTS_PER_EARNED_FETCH, sendAutomaticFetchLimitReached } from "../lib/limits";
 import { config } from "../lib/config";
 import { ledgerLockKey, normalizeAddress } from "../lib/paymentIntents";
 import { lockKeys, LOCKED_TX_OPTIONS } from "./transactions.controller";
@@ -289,7 +289,8 @@ export async function logout(
  * POST /api/users/me/automatic-fetches
  * Counts one Automatic fetch. The Automatic Transaction screen calls it once per scan, after
  * the scan's entries are saved, and only when the scan added at least one entry (a scan that
- * adds 0 is free). Counted atomically: never past the user's limit (25 free + purchasedFetches),
+ * adds 0 is free). Counted atomically: never past the user's limit (5 free + purchasedFetches +
+ * 1 per 5 in-app payments sent),
  * even with two scans finishing at once. At the limit → 403 AUTOMATIC_FETCH_LIMIT. 200 { user }
  * with the new count.
  */
@@ -304,7 +305,8 @@ export async function countAutomaticFetch(
     const count = await prisma.$executeRaw`
       UPDATE "User"
       SET "automaticFetches" = "automaticFetches" + 1, "updatedAt" = NOW()
-      WHERE "id" = ${userId} AND "automaticFetches" < ${FREE_AUTOMATIC_FETCHES} + "purchasedFetches"`;
+      WHERE "id" = ${userId}
+        AND "automaticFetches" < ${FREE_AUTOMATIC_FETCHES} + "purchasedFetches" + "inAppPayments" / ${PAYMENTS_PER_EARNED_FETCH}`;
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (count === 0) {
       sendAutomaticFetchLimitReached(res, automaticFetchLimit(user));

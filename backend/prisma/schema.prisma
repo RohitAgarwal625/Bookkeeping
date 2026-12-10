@@ -35,11 +35,15 @@ model User {
   // change to a different address adds 1). At WALLET_SAVE_LIMIT (3) further saves are refused.
   walletAddressSaves Int        @default(0)
   // Automatic fetches that added at least one entry to the ledger (lifetime, never reset,
-  // not even by a wallet change). At the limit (FREE_AUTOMATIC_FETCHES (25) + purchasedFetches)
+  // not even by a wallet change). At the limit (FREE_AUTOMATIC_FETCHES (5) + purchasedFetches
+  // + inAppPayments / 5)
   // the Automatic scan is closed. Auto Sync's own scans don't count.
   automaticFetches   Int        @default(0)
   // Automatic fetches bought with Pi (sum of the user's FetchPurchase.fetches); added to the limit.
   purchasedFetches   Int        @default(0)
+  // In-app payments (Pay via contacts / QR) this user sent that were confirmed on the chain
+  // (lifetime, never reset). Every PAYMENTS_PER_EARNED_FETCH (5) of them adds 1 Automatic fetch.
+  inAppPayments      Int        @default(0)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   contacts        Contact[]

@@ -1,5 +1,5 @@
 import type { Contact, FetchPurchase, PaymentIntent, Transaction, User } from "@prisma/client";
-import { automaticFetchLimit } from "./limits";
+import { automaticFetchLimit, PAYMENTS_PER_EARNED_FETCH } from "./limits";
 
 /**
  * Serializers convert Prisma models into API responses.
@@ -17,9 +17,12 @@ export function serializeUser(user: User) {
     walletPublicKey: user.walletPublicKey,
     walletAddressSaves: user.walletAddressSaves,
     automaticFetches: user.automaticFetches,
-    // Free fetches (25) plus every fetch pack the user bought.
+    // Free fetches (5), every fetch pack the user bought and 1 per 5 in-app payments sent.
     automaticFetchLimit: automaticFetchLimit(user),
     purchasedFetches: user.purchasedFetches,
+    // Confirmed in-app payments the user sent, and how many more earn the next free fetch (1-5).
+    inAppPayments: user.inAppPayments,
+    paymentsToNextFetch: PAYMENTS_PER_EARNED_FETCH - (user.inAppPayments % PAYMENTS_PER_EARNED_FETCH),
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };

@@ -33,6 +33,9 @@ export function PayMethodModal({ onPayViaContacts, onPayViaQR, onClose }: PayMet
           {/* Title */}
           <div className="px-5 pt-4 text-center">
             <h3 className="font-semibold text-gray-900 dark:text-foreground">Pay</h3>
+            <p className="text-xs leading-tight mt-0.5 text-[#B55A38]">
+              Earn <span className="font-bold">1</span> free fetch credit for <span className="font-bold">5</span> in-app payments
+            </p>
           </div>
           {/* Separator */}
           <div className="h-px bg-gray-100 dark:bg-border mx-5 mt-3 mb-2" />
