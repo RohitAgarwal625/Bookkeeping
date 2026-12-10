@@ -800,8 +800,8 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
         </div>
       </div>
 
-      {/* "Paying to" card + Pay button: only once a valid amount (> 0) is entered */}
-      {hasAmount && (
+      {/* "Paying to" card + Pay button: only once a pioneer is selected and a valid amount (> 0) is entered */}
+      {hasAmount && isVerified && (
       <div className="flex-shrink-0 relative z-30">
         {/* Same white panel as the Fetching for + Fetch bar on Automatic Transaction */}
         <div
