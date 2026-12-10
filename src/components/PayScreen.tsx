@@ -89,6 +89,30 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
 
   const { isDarkMode: isDark } = useDarkMode();
 
+  // Amount: the number shrinks to fit the row (between the two π slots), so on a narrow phone
+  // "0.0000001" or a long amount never runs into the π or gets cut off. fitPx is the largest
+  // font size at which the text fits; the width-per-px ratio doesn't depend on the current size.
+  const amountRowRef = useRef<HTMLDivElement>(null);
+  const amountTextRef = useRef<HTMLSpanElement>(null);
+  const amountPiRef = useRef<HTMLSpanElement>(null);
+  const [amountFitPx, setAmountFitPx] = useState<number | null>(null);
+  useEffect(() => {
+    const row = amountRowRef.current, text = amountTextRef.current, pi = amountPiRef.current;
+    if (!row || !text || !pi) return;
+    const measure = () => {
+      const fontPx = parseFloat(getComputedStyle(text).fontSize);
+      if (!fontPx || !text.offsetWidth) return;
+      const piSlot = pi.offsetWidth + 8; // π + its 8px gap, on each side
+      const avail = row.clientWidth - 2 * piSlot - 4;
+      setAmountFitPx(Math.max(16, Math.floor((avail * fontPx) / text.offsetWidth)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(row);
+    void document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [amount, screen]);
+
   // ── Helpers ────────────────────────────────────────────────────────────
   const findByAddress = (addr: string) =>
     contactList.find(
@@ -740,16 +764,20 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
 
           {/* The number sits exactly in the centre: an invisible π on the left balances the π on the
               right, and the input is as wide as its text (sized by the hidden copy in the same grid cell). */}
-          <div className="flex items-center justify-center w-full mb-4">
+          <div ref={amountRowRef} className="flex items-center justify-center w-full mb-4">
             <span
               aria-hidden="true"
-              className="font-black mr-2 leading-none select-none invisible"
+              className="font-black mr-2 leading-none select-none invisible flex-shrink-0"
               style={{ fontSize: "clamp(2.25rem, 10.5vw, 3.5rem)" }}
             >
               π
             </span>
-            <div className="grid min-w-0" style={{ fontSize: "clamp(2.5rem, 13vw, 4.25rem)" }}>
+            <div
+              className="grid min-w-0"
+              style={{ fontSize: amountFitPx ? `min(clamp(2.5rem, 13vw, 4.25rem), ${amountFitPx}px)` : "clamp(2.5rem, 13vw, 4.25rem)" }}
+            >
               <span
+                ref={amountTextRef}
                 aria-hidden="true"
                 className="invisible whitespace-pre font-black leading-none"
                 style={{ gridArea: "1 / 1", fontVariantNumeric: "tabular-nums" }}
@@ -770,7 +798,8 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
             />
             </div>
             <span
-              className="font-black text-gray-300 dark:text-muted-foreground ml-2 leading-none select-none"
+              ref={amountPiRef}
+              className="font-black text-gray-300 dark:text-muted-foreground ml-2 leading-none select-none flex-shrink-0"
               style={{ fontSize: "clamp(2.25rem, 10.5vw, 3.5rem)" }}
             >
               π
