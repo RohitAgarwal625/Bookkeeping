@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle, CalendarDays, Search, X, BookOpen, Info, AlertC
 import { toast } from "sonner";
 import { Contact, FetchPack, FetchPacksResponse, getInitials, ImportTransactionsResponse, Transaction } from "../types";
 import { BuyFetchesSheet } from "./BuyFetchesSheet";
+import { LaunchOfferModal, isLaunchOfferHidden } from "./LaunchOfferModal";
 import { fetchPiBlockchainTransactions, PiBlockchainScanResult, PI_NETWORK } from "../lib/piBlockchain";
 
 interface AutomaticTransactionScreenProps {
@@ -50,6 +51,9 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
   const canBuy = fetchesLeft !== undefined && !!loadFetchPacks && !!buyFetchPack && !!refundFetchPurchase;
   const [showBuy, setShowBuy] = useState(false);
   const autoOpenedBuy = useRef(false);
+  // Launch offer: shown on the select-a-pioneer step each time this screen opens, until the user
+  // ticks "Do not show again". Closed only with ✕ or Stock-Up (which opens the Top-Up sheet).
+  const [launchOfferClosed, setLaunchOfferClosed] = useState(isLaunchOfferHidden);
 
   // Real blockchain scan state
   const [scanResult, setScanResult] = useState<PiBlockchainScanResult | null>(null);
@@ -680,6 +684,12 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
         </div>
       </div>
       {buySheet}
+      {canBuy && !launchOfferClosed && (
+        <LaunchOfferModal
+          onClose={() => setLaunchOfferClosed(true)}
+          onStockUp={() => { setLaunchOfferClosed(true); setShowBuy(true); }}
+        />
+      )}
     </div>
   );
 }
