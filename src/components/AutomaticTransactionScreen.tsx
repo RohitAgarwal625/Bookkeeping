@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, CheckCircle, CalendarDays, Search, X, BookOpen, Info, AlertCircle, RefreshCw, Settings } from "lucide-react";
+import { ArrowLeft, CheckCircle, CalendarDays, Search, X, BookOpen, Info, AlertCircle, RefreshCw, Settings, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Contact, FetchPack, FetchPacksResponse, getInitials, ImportTransactionsResponse, Transaction } from "../types";
 import { BuyFetchesSheet } from "./BuyFetchesSheet";
@@ -130,23 +130,32 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
     }
   }, [canBuy, fetchesLeft, step]);
 
-  // "You have 24 of 25 fetches left · Buy more", just below the header title (Pioneer and date range steps).
+  // "You have 24 of 25 fetches left", just below the header title (Pioneer and date range steps).
   const fetchesHeaderLine = fetchesLeft !== undefined && (
     <p className={`text-xs leading-tight mt-0.5 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
       You have <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
-      {canBuy && (
-        <>
-          {" · "}
-          <button
-            type="button"
-            onClick={() => setShowBuy(true)}
-            className="font-bold underline text-[#592C16] dark:text-[#EFC8AC] py-2 -my-2"
-          >
-            Buy more
-          </button>
-        </>
-      )}
     </p>
+  );
+
+  // "Top up" pill on the right of the header (opens Buy fetches): gold with terracotta text.
+  // The header is a 3-column grid (back | title | pill) so the title stays centred.
+  const topUpPill = canBuy ? (
+    <button
+      type="button"
+      onClick={() => setShowBuy(true)}
+      aria-label="Top up Automatic fetches"
+      className="justify-self-end flex items-center gap-0.5 pl-1 pr-1.5 py-1 rounded-full text-[10px] font-extrabold leading-none text-[#8A3B1E] whitespace-nowrap active:scale-95 transition-transform"
+      style={{
+        background: "linear-gradient(135deg, #FBE7A1 0%, #E9C46A 50%, #D4A24C 100%)",
+        border: "1px solid rgba(181, 90, 56, 0.45)",
+        boxShadow: "0 2px 8px rgba(212, 162, 76, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
+      }}
+    >
+      <Zap className="w-2.5 h-2.5 fill-[#B55A38] text-[#B55A38]" />
+      Top up
+    </button>
+  ) : (
+    <div aria-hidden="true" />
   );
 
   const buySheet = canBuy && (
@@ -461,15 +470,15 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
 
     return (
       <div style={{ minHeight: "100dvh", height: "100dvh", display: "flex", flexDirection: "column" }} className="bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]">
-        <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm px-6 py-4 flex items-center justify-between border-b border-transparent dark:border-border flex-shrink-0">
-          <button onClick={() => setStep("selectContact")} className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors">
+        <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm pl-6 pr-4 py-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-transparent dark:border-border flex-shrink-0">
+          <button onClick={() => setStep("selectContact")} className="justify-self-start p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors">
             <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
           </button>
           <div className="text-center">
             <h2 className="text-gray-900 dark:text-foreground font-bold text-lg">Automatic Transaction</h2>
             {fetchesHeaderLine}
           </div>
-          <div className="w-8 h-8 flex-shrink-0" aria-hidden="true" />{/* same width as the back button (32px): keeps the title centred */}
+          {topUpPill}
         </header>
         <div style={{ flex: 1, overflowY: "auto", padding: "24px 24px 24px" }} className="space-y-6">
           {!userWalletAddress && (
@@ -613,15 +622,15 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
   // Step: selectContact
   return (
     <div style={{ minHeight: "100dvh", height: "100dvh", display: "flex", flexDirection: "column" }} className="bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]">
-      <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm px-6 py-4 flex items-center justify-between border-b border-transparent dark:border-border">
-        <button onClick={onBack} className="p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors">
+      <header style={{ position: "sticky", top: 0, zIndex: 20 }} className="bg-white dark:bg-card shadow-sm pl-6 pr-4 py-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-transparent dark:border-border">
+        <button onClick={onBack} className="justify-self-start p-1 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors">
           <ArrowLeft className="w-6 h-6 text-gray-700 dark:text-foreground" />
         </button>
         <div className="text-center">
           <h2 className="text-gray-900 dark:text-foreground font-bold text-lg">Automatic Transaction</h2>
           {fetchesHeaderLine}
         </div>
-        <div className="w-8 h-8 flex-shrink-0" aria-hidden="true" />{/* same width as the back button (32px): keeps the title centred */}
+        {topUpPill}
       </header>
       <div className="flex-1 overflow-y-auto px-6 py-4">
         <div className="relative mb-4">
