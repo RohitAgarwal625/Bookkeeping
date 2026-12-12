@@ -137,13 +137,13 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
     </p>
   );
 
-  // "Top up" pill on the right of the header (opens Buy fetches): gold with terracotta text.
+  // "Top-Up" pill on the right of the header (opens Buy fetches): gold with terracotta text.
   // The header is a 3-column grid (back | title | pill) so the title stays centred.
   const topUpPill = canBuy ? (
     <button
       type="button"
       onClick={() => setShowBuy(true)}
-      aria-label="Top up Automatic fetches"
+      aria-label="Top-Up Automatic fetches"
       className="justify-self-end flex items-center gap-0.5 pl-1 pr-1.5 py-1 rounded-full text-[10px] font-extrabold leading-none text-[#8A3B1E] whitespace-nowrap active:scale-95 transition-transform"
       style={{
         background: "linear-gradient(135deg, #FBE7A1 0%, #E9C46A 50%, #D4A24C 100%)",
@@ -152,7 +152,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
       }}
     >
       <Zap className="w-2.5 h-2.5 fill-[#B55A38] text-[#B55A38]" />
-      Top up
+      Top-Up
     </button>
   ) : (
     <div aria-hidden="true" />

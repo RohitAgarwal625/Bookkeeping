@@ -115,12 +115,13 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
       <button type="button" aria-label="Close" className="absolute inset-0 bg-black/40" onClick={() => !busy && onClose()} />
       <div
         role="dialog"
-        aria-label="Reload"
+        aria-label="Top-Up"
         className="relative w-full bg-white dark:bg-card rounded-t-3xl shadow-2xl dark:border dark:border-border flex flex-col"
         style={{ maxWidth: "448px", maxHeight: "85dvh", animation: "fetch-sheet-up 0.25s ease-out both" }}
       >
         <div className="px-6 pt-5 pb-3">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-foreground">Reload</h3>
+          <h3 className="text-lg font-bold text-center text-gray-900 dark:text-foreground">Top-Up</h3>
+          <div className="mt-3 h-px bg-black dark:bg-gray-500" />
         </div>
 
         <div className="overflow-y-auto px-6 pb-8 space-y-6">
@@ -156,7 +157,7 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
                 </span>
                 <span
                   className="px-4 py-1.5 rounded-full text-white text-sm font-bold"
-                  style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
+                  style={{ background: "#B55A38" }}
                 >
                   {buying === pack.productId ? "Paying…" : `${pack.amount} π`}
                 </span>
