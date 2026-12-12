@@ -6,14 +6,14 @@ import { toast } from "sonner";
 import { ensurePiInitialized } from "./piAuth";
 
 /** The app's public link sent in invites. The one place to change it. */
-export const APP_INVITE_URL = "https://bookkeepvrku8726.pinet.com";
+export const APP_INVITE_URL = "https://bookkeepingtest7029.pinet.com";
 
 export const INVITE_TITLE = "Join me on Bookkeeping";
 
 export function inviteMessage(): string {
   return (
-    "I'd like to pay you in Pi with Bookkeeping, the ledger app for Pi pioneers. " +
-    "Open it in the Pi Browser, sign in with Pi and add your wallet address in Settings → Profile: " +
+    "I am using BOOKKEEPING on Pi Browser & I'd like to pay you in Pi via this dApp to directly record this transaction in my ledger. You too can do the same.\n" +
+    "Start your own bookkeeping journey with this link:\n\n" +
     APP_INVITE_URL
   );
 }
