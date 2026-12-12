@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { toast } from "sonner";
 import type { FetchPack, FetchPacksResponse, FetchPurchase } from "../types";
 
@@ -115,26 +115,17 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
       <button type="button" aria-label="Close" className="absolute inset-0 bg-black/40" onClick={() => !busy && onClose()} />
       <div
         role="dialog"
-        aria-label="Buy fetches"
+        aria-label="Reload"
         className="relative w-full bg-white dark:bg-card rounded-t-3xl shadow-2xl dark:border dark:border-border flex flex-col"
         style={{ maxWidth: "448px", maxHeight: "85dvh", animation: "fetch-sheet-up 0.25s ease-out both" }}
       >
-        <div className="flex items-center justify-between px-6 pt-5 pb-3">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-foreground">Buy Automatic fetches</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="w-11 h-11 -mr-2 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-secondary disabled:opacity-40"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5 text-gray-600 dark:text-muted-foreground" />
-          </button>
+        <div className="px-6 pt-5 pb-3">
+          <h3 className="text-lg font-bold text-gray-900 dark:text-foreground">Reload</h3>
         </div>
 
         <div className="overflow-y-auto px-6 pb-8 space-y-6">
           <p className="text-xs text-gray-500 dark:text-muted-foreground">
-            Fetches are added as soon as your Pi payment completes. They never expire.
+            Fetch credits are added instantly upon the receipt of your Pi payment and they come with lifetime validity.
           </p>
 
           {/* Packs */}
