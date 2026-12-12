@@ -502,20 +502,22 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
             </div>
           )}
           {noFetchesLeft && (
-            <div className="bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border rounded-2xl p-4">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-[#592C16] dark:text-[#EFC8AC] flex-shrink-0" />
-                <p className="text-xs text-gray-600 dark:text-muted-foreground">
-                  You've used all your Automatic fetches. You can still add transactions one by one for free using the Manual option, or buy more fetches with Pi: 1 π for 10, 2 π for 25, 3 π for 50, 4 π for 75 or 5 π for 100.
-                </p>
+            // Same look as the "Unidentified Pi Wallet Address" message on the dashboard: amber text on a white card.
+            <div className="bg-white dark:bg-card rounded-xl shadow-md dark:shadow-none dark:border dark:border-border p-4">
+              <div className="flex flex-col items-center gap-2 text-center text-xs text-[#b45309] dark:text-[#fbbf24]" style={{ lineHeight: 1.625 }}>
+                <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                <div className="space-y-2">
+                  <p>You've used up all of your automatic fetches for now.</p>
+                  <p>You can either add past transactions one by one using the 'Manual' option or you can buy more fetches.</p>
+                </div>
               </div>
               {canBuy && (
                 <button
                   onClick={() => setShowBuy(true)}
-                  className="w-full mt-3 h-12 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2"
+                  className="w-full mt-3 h-12 rounded-xl text-white font-bold text-base flex items-center justify-center gap-2"
                   style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
                 >
-                  Buy fetches
+                  Buy
                 </button>
               )}
             </div>
