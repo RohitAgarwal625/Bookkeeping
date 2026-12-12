@@ -1,5 +1,5 @@
 import { ArrowLeft, Search, Check, X, CheckCircle, XCircle, Home, Lock, UserPlus, BookOpen } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Contact, getInitials, PaymentIntent, Transaction } from "../types";
 import { InviteModal } from "./InviteModal";
@@ -89,29 +89,50 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
 
   const { isDarkMode: isDark } = useDarkMode();
 
-  // Amount: the number shrinks to fit the row (between the two π slots), so on a narrow phone
-  // "0.0000001" or a long amount never runs into the π or gets cut off. fitPx is the largest
-  // font size at which the text fits; the width-per-px ratio doesn't depend on the current size.
+  // Amount: the number (and the π, which is 0.82 of its size) shrinks to fit the row, so on a narrow phone
+  // "0.0000001" or a long amount never runs into the π or gets cut off. The grey 0.0000001 is the
+  // measured text itself (not the input's placeholder), so what is measured is what is shown.
+  // It shrinks step by step until it really fits: phones with a larger text size (Pi Browser on
+  // Android) scale every font, so one size computed from the first measurement could still overflow.
   const amountRowRef = useRef<HTMLDivElement>(null);
   const amountTextRef = useRef<HTMLSpanElement>(null);
   const amountPiRef = useRef<HTMLSpanElement>(null);
   const [amountFitPx, setAmountFitPx] = useState<number | null>(null);
-  useEffect(() => {
+  const [amountRowTick, setAmountRowTick] = useState(0);
+  // A new amount or a new row width starts again from the full size (so a shorter amount grows back).
+  useLayoutEffect(() => {
+    setAmountFitPx(null);
+  }, [amount, screen, amountRowTick]);
+  useLayoutEffect(() => {
     const row = amountRowRef.current, text = amountTextRef.current, pi = amountPiRef.current;
     if (!row || !text || !pi) return;
-    const measure = () => {
-      const fontPx = parseFloat(getComputedStyle(text).fontSize);
-      if (!fontPx || !text.offsetWidth) return;
-      const piSlot = pi.offsetWidth + 8; // π + its 8px gap, on each side
-      const avail = row.clientWidth - 2 * piSlot - 4;
-      setAmountFitPx(Math.max(16, Math.floor((avail * fontPx) / text.offsetWidth)));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
+    const textW = text.offsetWidth;
+    if (!textW) return;
+    // The number and both π slots (π + its 8px gap, each side) scale together with the font size.
+    const scaled = textW + 2 * pi.offsetWidth;
+    const avail = row.clientWidth - 2 * 8 - 4;
+    if (scaled <= avail) return;
+    const current = amountFitPx ?? parseFloat(getComputedStyle(text).fontSize);
+    // At least 1px smaller each step, so this always ends (at 16px at the latest).
+    const next = Math.max(16, Math.min(current - 1, Math.floor((current * avail) / scaled)));
+    if (next !== amountFitPx) setAmountFitPx(next);
+  }, [amount, screen, amountFitPx, amountRowTick]);
+  useEffect(() => {
+    const row = amountRowRef.current;
+    if (!row) return;
+    let lastWidth = row.clientWidth;
+    const bump = () => setAmountRowTick((t) => t + 1);
+    // Only a width change matters (the row's height follows the font size).
+    const ro = new ResizeObserver(() => {
+      if (row.clientWidth !== lastWidth) {
+        lastWidth = row.clientWidth;
+        bump();
+      }
+    });
     ro.observe(row);
-    void document.fonts?.ready.then(measure);
+    void document.fonts?.ready.then(bump);
     return () => ro.disconnect();
-  }, [amount, screen]);
+  }, [screen]);
 
   // ── Helpers ────────────────────────────────────────────────────────────
   const findByAddress = (addr: string) =>
@@ -764,22 +785,21 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
 
           {/* The number sits exactly in the centre: an invisible π on the left balances the π on the
               right, and the input is as wide as its text (sized by the hidden copy in the same grid cell). */}
-          <div ref={amountRowRef} className="flex items-center justify-center w-full mb-4">
+          <div ref={amountRowRef} className="flex items-baseline justify-center w-full mb-4" style={{ fontSize: amountFitPx ? `min(clamp(2.5rem, 13vw, 4.25rem), ${amountFitPx}px)` : "clamp(2.5rem, 13vw, 4.25rem)" }}>
             <span
               aria-hidden="true"
               className="font-black mr-2 leading-none select-none invisible flex-shrink-0"
-              style={{ fontSize: "clamp(2.25rem, 10.5vw, 3.5rem)" }}
+              style={{ fontSize: "0.82em" }}
             >
               π
             </span>
             <div
               className="grid min-w-0"
-              style={{ fontSize: amountFitPx ? `min(clamp(2.5rem, 13vw, 4.25rem), ${amountFitPx}px)` : "clamp(2.5rem, 13vw, 4.25rem)" }}
             >
               <span
                 ref={amountTextRef}
                 aria-hidden="true"
-                className="invisible whitespace-pre font-black leading-none"
+                className={`whitespace-pre font-black leading-none pointer-events-none select-none ${amount ? "invisible" : "text-gray-200 dark:text-gray-700"}`}
                 style={{ gridArea: "1 / 1", fontVariantNumeric: "tabular-nums" }}
               >
                 {amount || "0.0000001"}
@@ -792,7 +812,7 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
                 if (val === "" || (Number(val) >= 0 && AMOUNT_INPUT_PATTERN.test(val))) setAmount(val);
               }}
               min="0"
-              placeholder="0.0000001"
+              aria-label="Amount in Pi"
               className="bg-transparent text-center font-black text-black dark:text-foreground outline-none p-0 placeholder-gray-200 dark:placeholder-gray-700 [-moz-appearance:_textfield] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none leading-none"
               style={{ gridArea: "1 / 1", width: 0, minWidth: "100%", fontSize: "inherit", fontVariantNumeric: "tabular-nums" }}
             />
@@ -800,25 +820,26 @@ export function PayScreen({ onBack, contacts, prefilledAddress, onAddressUsed, o
             <span
               ref={amountPiRef}
               className="font-black text-gray-300 dark:text-muted-foreground ml-2 leading-none select-none flex-shrink-0"
-              style={{ fontSize: "clamp(2.25rem, 10.5vw, 3.5rem)" }}
+              style={{ fontSize: "0.82em" }}
             >
               π
             </span>
           </div>
 
           {/* Quick amount chips */}
-          <div className="flex gap-1.5 flex-nowrap justify-center">
+          <div className="flex flex-nowrap justify-center" style={{ gap: "clamp(4px, calc(5vw - 12px), 6px)" }}>
             {AMOUNT_PRESETS.map((preset) => {
               const isSelected = amount === preset;
               return (
                 <button
                   key={preset}
                   onClick={() => setAmount(preset)}
-                  className={`px-2.5 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${isSelected
+                  className={`py-1.5 rounded-full font-semibold whitespace-nowrap transition-all ${isSelected
                     ? "text-white shadow-md border-0"
                     : "bg-white dark:bg-card border border-gray-200 dark:border-border text-gray-600 dark:text-muted-foreground hover:border-[#592C16] dark:hover:border-[#8A532B] hover:text-[#592C16] dark:hover:text-[#EFC8AC]"
                     }`}
-                  style={isSelected ? { background: GRADIENT } : undefined}
+                  // Below 360px wide the chips shrink a little so 3.14 ... 1000 stay inside the card.
+                  style={{ fontSize: "clamp(0.75rem, 3.9vw, 0.875rem)", paddingInline: "clamp(4px, calc(10vw - 26px), 10px)", ...(isSelected ? { background: GRADIENT } : {}) }}
                 >
                   {preset}
                 </button>
