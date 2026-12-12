@@ -358,7 +358,7 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
             <div className="text-center py-12 px-4">
               <p className="text-gray-400 dark:text-muted-foreground text-sm font-medium">No Transactions found!</p>
               <p className="text-gray-400 dark:text-muted-foreground text-sm mt-4">
-                Kindly start recording your transactions either manually or automatically via 'Add Transaction' button on the home page.
+                Start building your ledger with <span className="font-bold">{customerName}</span> by paying using the in-app 'Pay' button or by recording past transactions manually or automatically using the 'Add Transaction' button on the home page.
               </p>
             </div>
           ) : (
