@@ -191,10 +191,6 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
         </div>
 
         <div className="overflow-y-auto px-6 pb-8 space-y-6">
-          <p className="text-xs text-gray-500 dark:text-muted-foreground">
-            Automatic Fetch credits are added instantly upon the receipt of your Pi payment and they come with lifetime validity.
-          </p>
-
           {/* Packs */}
           <div className="space-y-2">
             {packs === null && !loadError && (
@@ -230,6 +226,10 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
               </button>
             ))}
           </div>
+
+          <p className="text-xs text-gray-500 dark:text-muted-foreground">
+            Automatic Fetch credits are added instantly upon the receipt of your Pi payment and they come with lifetime validity.
+          </p>
 
           <div className="h-px bg-black dark:bg-gray-500" />
 
