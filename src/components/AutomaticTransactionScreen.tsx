@@ -665,17 +665,15 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
                 <span className="text-[#592C16] font-bold">{getInitials(contact.name)}</span>
               </div>
               <div className="flex-1 min-w-0">
-                {/* Name on the left, the pioneer icon on the right; the wallet address on the line below */}
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-gray-900 dark:text-foreground font-medium truncate min-w-0">{contact.name}</p>
-                  <User className="w-5 h-5 flex-shrink-0 text-[#B55A38]" aria-hidden="true" />
-                </div>
+                <p className="text-gray-900 dark:text-foreground font-medium truncate">{contact.name}</p>
                 {contact.piWalletAddress && (
                   <p className="text-[11px] font-mono text-gray-400 dark:text-muted-foreground truncate mt-0.5">
                     {contact.piWalletAddress.slice(0, 5)}.....{contact.piWalletAddress.slice(-5)}
                   </p>
                 )}
               </div>
+              {/* Pioneer icon on the right, centred between the name and the wallet address (level with the initials) */}
+              <User className="w-5 h-5 flex-shrink-0 text-[#592C16] dark:text-[#EFC8AC]" aria-hidden="true" />
             </button>
           ))}
           {filtered.length === 0 && (
