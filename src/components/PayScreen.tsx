@@ -1008,7 +1008,7 @@ function Header({ onBack, hideBack = false, paymentsToNextFetch }: { onBack: () 
           <h1 className="font-bold text-gray-900 dark:text-foreground text-lg">Payment Details</h1>
           {paymentsToNextFetch !== undefined && (
             <p className="text-xs leading-tight mt-0.5 text-[#B55A38]">
-              You're <span className="font-bold">{paymentsToNextFetch}</span> {paymentsToNextFetch === 1 ? "payment" : "payments"} away from <span className="font-bold">1</span> free fetch credit!
+              <span className="font-bold">{paymentsToNextFetch}</span> {paymentsToNextFetch === 1 ? "payment" : "payments"} away from <span className="font-bold">1</span> free fetch credit!
             </p>
           )}
         </div>
