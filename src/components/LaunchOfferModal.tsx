@@ -96,9 +96,10 @@ export function LaunchOfferModal({ onStockUp, onClose }: LaunchOfferModalProps) 
 
           <Celebration />
 
-          <h3 className="mt-2 text-lg font-bold leading-snug text-gray-900 dark:text-foreground">
-            Celebrate our launch &amp; score fetch credits at our lowest price yet!
-          </h3>
+          <h3 className="mt-2 text-xl font-bold italic leading-snug text-gray-900 dark:text-foreground">Celebrate our launch</h3>
+          <p className="mt-1 text-base font-bold leading-snug text-gray-900 dark:text-foreground">
+            Score fetch credits at our lowest yet!
+          </p>
 
           <p className="mt-4 text-sm font-bold text-[#B55A38]">The good part?</p>
           <p className="mt-1 text-sm text-gray-600 dark:text-muted-foreground" style={{ lineHeight: 1.6 }}>
