@@ -137,7 +137,7 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
   // "24/25 fetches", just below the header title (Pioneer and date range steps).
   const fetchesHeaderLine = fetchesLeft !== undefined && (
     <p className={`text-xs leading-tight mt-0.5 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
-      <span className="font-bold">{fetchesLeft}/{fetchLimit}</span> fetches
+      <span className="font-bold">{fetchesLeft}/{fetchLimit}</span> fetches left
     </p>
   );
 
