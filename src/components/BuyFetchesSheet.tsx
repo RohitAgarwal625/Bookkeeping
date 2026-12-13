@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Zap } from "lucide-react";
 import { toast } from "sonner";
 import type { FetchPack, FetchPacksResponse, FetchPurchase } from "../types";
@@ -47,6 +47,48 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
   const [confirmRefund, setConfirmRefund] = useState<string | null>(null);
   const [refunding, setRefunding] = useState<string | null>(null);
   const busy = !!buying || !!refunding;
+
+  // Slide-down close (tap outside or drag the handle) and the drag itself.
+  const [closing, setClosing] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ startY: number; lastY: number; lastT: number; velocity: number } | null>(null);
+
+  useEffect(() => {
+    if (open) { setClosing(false); setEntered(false); setDragY(0); setDragging(false); }
+  }, [open]);
+
+  const requestClose = () => {
+    if (busy || closing) return;
+    setClosing(true);
+    window.setTimeout(onClose, 230);
+  };
+
+  const onHandleDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (busy || closing) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { startY: e.clientY, lastY: e.clientY, lastT: e.timeStamp, velocity: 0 };
+    setDragging(true);
+  };
+  const onHandleMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dt = Math.max(1, e.timeStamp - d.lastT);
+    d.velocity = (e.clientY - d.lastY) / dt;
+    d.lastY = e.clientY;
+    d.lastT = e.timeStamp;
+    setDragY(Math.max(0, e.clientY - d.startY));
+  };
+  const onHandleUp = () => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    setDragging(false);
+    // Far enough or flicked down: close; otherwise spring back.
+    if (d.lastY - d.startY > 100 || d.velocity > 0.5) requestClose();
+    else setDragY(0);
+  };
 
   useEffect(() => {
     if (!confirmRefund) return;
@@ -112,21 +154,45 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
   return (
     <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 120 }}>
       <style>{`@keyframes fetch-sheet-up { 0% { transform: translateY(100%); } 100% { transform: translateY(0); } }`}</style>
-      <button type="button" aria-label="Close" className="absolute inset-0 bg-black/40" onClick={() => !busy && onClose()} />
+      <button
+        type="button"
+        aria-label="Close"
+        className="absolute inset-0 bg-black/40"
+        style={{ opacity: closing ? 0 : 1, transition: "opacity 0.23s ease-in" }}
+        onClick={requestClose}
+      />
       <div
         role="dialog"
         aria-label="Top-Up"
         className="relative w-full bg-white dark:bg-card rounded-t-3xl shadow-2xl dark:border dark:border-border flex flex-col"
-        style={{ maxWidth: "448px", maxHeight: "85dvh", animation: "fetch-sheet-up 0.25s ease-out both" }}
+        onAnimationEnd={() => setEntered(true)}
+        style={{
+          maxWidth: "448px",
+          maxHeight: "85dvh",
+          animation: entered ? undefined : "fetch-sheet-up 0.25s ease-out both",
+          transform: closing ? "translateY(100%)" : `translateY(${dragY}px)`,
+          transition: dragging ? "none" : closing ? "transform 0.23s ease-in" : "transform 0.2s ease-out",
+        }}
       >
-        <div className="px-6 pt-5 pb-3">
+        {/* Grey handle: drag it down to close the sheet */}
+        <div
+          className="pt-3 pb-1 flex justify-center cursor-grab active:cursor-grabbing"
+          style={{ touchAction: "none" }}
+          onPointerDown={onHandleDown}
+          onPointerMove={onHandleMove}
+          onPointerUp={onHandleUp}
+          onPointerCancel={onHandleUp}
+          aria-hidden="true"
+        >
+          <div className="w-10 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600" />
+        </div>
+        <div className="px-6 pt-2 pb-3">
           <h3 className="text-lg font-bold text-center text-gray-900 dark:text-foreground">Top-Up</h3>
-          <div className="mt-3 h-px bg-black dark:bg-gray-500" />
         </div>
 
         <div className="overflow-y-auto px-6 pb-8 space-y-6">
           <p className="text-xs text-gray-500 dark:text-muted-foreground">
-            Fetch credits are added instantly upon the receipt of your Pi payment and they come with lifetime validity.
+            Automatic Fetch credits are added instantly upon the receipt of your Pi payment and they come with lifetime validity.
           </p>
 
           {/* Packs */}
@@ -152,7 +218,7 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
                 className="w-full min-h-[56px] px-4 rounded-2xl border-[1.5px] border-[#592C16]/20 dark:border-border bg-[#F5EDE6]/40 dark:bg-secondary flex items-center justify-between gap-3 transition-all hover:border-[#592C16] dark:hover:border-[#8A532B] disabled:opacity-60"
               >
                 <span className="flex items-center gap-2 text-gray-900 dark:text-foreground font-semibold">
-                  <Zap className="w-4 h-4 text-[#8A532B] dark:text-[#EFC8AC]" />
+                  <Zap className="w-4 h-4 text-[#B55A38]" />
                   {pack.fetches} fetches
                 </span>
                 <span
@@ -165,9 +231,11 @@ export function BuyFetchesSheet({ open, onClose, loadFetchPacks, buyFetchPack, r
             ))}
           </div>
 
+          <div className="h-px bg-black dark:bg-gray-500" />
+
           {/* Your purchases */}
           <div>
-            <h4 className="text-sm font-semibold text-gray-900 dark:text-foreground mb-2">Your purchases</h4>
+            <h4 className="text-sm font-semibold text-center text-gray-900 dark:text-foreground mb-2">Orders</h4>
             {purchases.length === 0 ? (
               <p className="text-xs text-gray-400 dark:text-muted-foreground">No purchases yet.</p>
             ) : (
