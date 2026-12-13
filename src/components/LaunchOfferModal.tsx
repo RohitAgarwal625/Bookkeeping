@@ -57,6 +57,50 @@ function Celebration() {
   );
 }
 
+/** Confetti that bursts out of the balloons once when the offer appears, in the app's gold, terracotta and browns. */
+const BURST_COLORS = ["#E9C46A", "#B55A38", "#8A532B", "#592C16", "#EFC8AC"];
+const BURST_PIECES = Array.from({ length: 34 }, (_, i) => {
+  const angle = (i / 34) * Math.PI * 2 + ((i * 7) % 5) * 0.06;
+  const dist = 120 + ((i * 37) % 110);
+  return {
+    dx: Math.round(Math.cos(angle) * dist * 1.25),
+    dy: Math.round(Math.sin(angle) * dist),
+    rot: ((i * 83) % 540) - 270,
+    color: BURST_COLORS[i % BURST_COLORS.length],
+    shape: i % 3, // 0 square, 1 dot, 2 streamer
+    delay: (i % 4) * 35,
+    duration: 1000 + ((i * 53) % 400),
+  };
+});
+
+function LaunchBurst() {
+  return (
+    <div className="launch-burst pointer-events-none absolute left-1/2 z-30" style={{ top: "64px", width: 0, height: 0 }} aria-hidden="true">
+      <span
+        className="absolute rounded-full border-[3px] border-[#E9C46A]"
+        style={{ left: -40, top: -40, width: 80, height: 80, animation: "launch-ring 0.6s ease-out 0.12s both" }}
+      />
+      {BURST_PIECES.map((b, i) => (
+        <span
+          key={i}
+          className={`absolute ${b.shape === 1 ? "rounded-full" : "rounded-[2px]"}`}
+          style={{
+            left: 0,
+            top: 0,
+            width: b.shape === 2 ? 4 : 8,
+            height: b.shape === 2 ? 14 : 8,
+            background: b.color,
+            ["--dx" as string]: `${b.dx}px`,
+            ["--dy" as string]: `${b.dy}px`,
+            ["--r" as string]: `${b.rot}deg`,
+            animation: `launch-confetti ${b.duration}ms cubic-bezier(0.15, 0.7, 0.3, 1) ${120 + b.delay}ms both`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /**
  * Launch offer on the Automatic screen (select-a-pioneer step). Closes only with ✕ or Stock-Up;
  * tapping outside does nothing. "Do not show again" takes effect when it is ticked and the offer closes.
@@ -71,7 +115,10 @@ export function LaunchOfferModal({ onStockUp, onClose }: LaunchOfferModalProps) 
 
   return (
     <div className="fixed inset-0 z-[110] backdrop-blur-sm bg-black/40 flex items-center justify-center px-6">
-      <style>{`@keyframes launch-pop { 0% { transform: scale(0.82); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }`}</style>
+      <style>{`@keyframes launch-pop { 0% { transform: scale(0.82); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes launch-confetti { 0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; } 65% { opacity: 1; } 100% { transform: translate(-50%, -50%) translate(var(--dx), calc(var(--dy) + 70px)) scale(1) rotate(var(--r)); opacity: 0; } }
+@keyframes launch-ring { 0% { transform: scale(0.2); opacity: 0.8; } 100% { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .launch-burst { display: none; } }`}</style>
       <div
         role="dialog"
         aria-modal="true"
@@ -95,6 +142,7 @@ export function LaunchOfferModal({ onStockUp, onClose }: LaunchOfferModalProps) 
           </button>
 
           <Celebration />
+          <LaunchBurst />
 
           <h3 className="mt-2 text-xl font-bold italic leading-snug text-gray-900 dark:text-foreground">Celebrate our launch</h3>
           <p className="mt-1 text-base font-bold leading-snug text-gray-900 dark:text-foreground">
