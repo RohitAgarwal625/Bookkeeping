@@ -134,10 +134,10 @@ export function AutomaticTransactionScreen({ contacts, onBack, onNavigateToLedge
     }
   }, [canBuy, fetchesLeft, step]);
 
-  // "You have 24 of 25 fetches left", just below the header title (Pioneer and date range steps).
+  // "24/25 fetches", just below the header title (Pioneer and date range steps).
   const fetchesHeaderLine = fetchesLeft !== undefined && (
     <p className={`text-xs leading-tight mt-0.5 ${fetchesLeft <= 5 ? "text-[#B55A38]" : "text-gray-500 dark:text-muted-foreground"}`}>
-      You have <span className="font-bold">{fetchesLeft} of {fetchLimit}</span> fetches left
+      <span className="font-bold">{fetchesLeft}/{fetchLimit}</span> fetches
     </p>
   );
 
