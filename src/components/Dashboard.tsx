@@ -291,7 +291,7 @@ export function Dashboard({
                           {n.viaApp && (
                             <>
                               {" via "}
-                              <span style={{ fontWeight: 700 }}>Bookkeeping.pi</span>
+                              <span style={{ fontWeight: 700 }}>Bookkeeping</span>
                             </>
                           )}
                         </p>

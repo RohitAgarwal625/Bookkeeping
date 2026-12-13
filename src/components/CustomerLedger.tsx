@@ -478,7 +478,7 @@ export function CustomerLedger({ customerName, contactId, onBack, initialNewTran
                               "via app" is the wording saved before the "via dApp" rename. Auto Sync rows stay as they are. */}
                           {/^(Paid via (app|dApp) to |Received via (app|dApp) from )/.test(transaction.description) && (
                             <p className="text-xs text-gray-400 dark:text-muted-foreground mt-1">
-                              <span style={{ fontWeight: 700 }}>Bookkeeping.pi</span>
+                              <span style={{ fontWeight: 700 }}>Bookkeeping</span>
                             </p>
                           )}
                         </div>

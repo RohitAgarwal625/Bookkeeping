@@ -147,7 +147,7 @@ export async function createFetchPackPayment(pack: { productId: string; amount: 
       started = window.Pi.createPayment(
       {
         amount: pack.amount,
-        memo: `Bookkeeping.pi: ${pack.fetches} Automatic fetches`,
+        memo: `Bookkeeping: ${pack.fetches} Automatic fetches`,
         metadata: { productId: pack.productId, fetches: pack.fetches },
       },
       {
