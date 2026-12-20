@@ -4,15 +4,19 @@
  */
 import { toast } from "sonner";
 import { ensurePiInitialized } from "./piAuth";
+import { PI_NETWORK } from "./piBlockchain";
 
-/** The app's public link sent in invites. The one place to change it. */
-export const APP_INVITE_URL = "https://bookkeepingtest7029.pinet.com";
+/** The app's public link sent in invites: the mainnet app or the testnet app (V_PI_NETWORK). */
+export const APP_INVITE_URL =
+  PI_NETWORK === "mainnet" ? "https://bookkeeping6459.pinet.com" : "https://bookkeepingtest7029.pinet.com";
 
 export const INVITE_TITLE = "Join me on Bookkeeping";
 
 export function inviteMessage(): string {
   return (
-    "I am using BOOKKEEPING on Pi Browser & I'd like to pay you in Pi via this dApp to directly record this transaction in my ledger. You too can do the same.\n" +
+    (PI_NETWORK === "mainnet"
+      ? "I am using BOOKKEEPING on Pi Browser & I'd like to pay you in Pi via this dApp to directly record this transaction in my ledger. You too can do the same.\n"
+      : "I am using BOOKKEEPING (Testnet) on Pi Browser & I'd like to pay you in Test-Pi via this dApp to directly record this transaction in my ledger. You too can do the same.\n") +
     "Start your own bookkeeping journey with this link:\n\n" +
     APP_INVITE_URL
   );
