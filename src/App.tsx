@@ -28,6 +28,7 @@ import { ApiError, auth, contactsApi, transactionsApi } from "./lib/api";
 import { signInWithPi, type PiSession } from "./lib/piAuth";
 import { checkPremiumStatus } from "./lib/piPayments";
 import { loadPendingWalletPayment, clearPendingWalletPayment } from "./lib/piWalletPay";
+import { isBrandNewAccount, loadOnboarding, saveOnboarding, type OnboardingMessage, type OnboardingProgress } from "./lib/onboarding";
 
 
 type Screen =
@@ -159,6 +160,34 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   // it keeps going until the user taps the Contacts tab (handleNavigate("contacts")).
   const [pulseContactsNav, setPulseContactsNav] = useState(false);
   const [pendingNewTransactions, setPendingNewTransactions] = useState<Record<string, Transaction[]>>({});
+
+  // First-steps guide for brand-new accounts (see lib/onboarding.ts).
+  const onboardingUserId = bk.user?.id;
+  const [onboarding, setOnboarding] = useState<OnboardingProgress>(() => loadOnboarding(onboardingUserId));
+  useEffect(() => {
+    setOnboarding(loadOnboarding(onboardingUserId));
+  }, [onboardingUserId]);
+  const updateOnboarding = (patch: Partial<OnboardingProgress>) => {
+    setOnboarding((prev) => {
+      const next = { ...prev, ...patch };
+      saveOnboarding(onboardingUserId, next);
+      return next;
+    });
+  };
+  const onboardingActive = !isGuest && bk.isAuthenticated && isBrandNewAccount(bk.user?.createdAt);
+  const hasWalletAddress = !!bk.user?.walletPublicKey;
+  const onboardingMessage: OnboardingMessage = !onboardingActive
+    ? null
+    : !hasWalletAddress
+      ? "wallet"
+      : !onboarding.contactSeen
+        ? "contact"
+        : null;
+  const pulseSettingsNav = onboardingMessage === "wallet" && onboarding.walletBellOpened;
+  const pulseHomeNav = onboardingActive && hasWalletAddress && !onboarding.homeTapped;
+  const pulseAddContact = onboardingActive && hasWalletAddress && onboarding.contactSeen && !onboarding.addContactTapped;
+  // Bell's wallet message tapped: Settings opens straight on Profile with the wallet editor open.
+  const [openWalletSettings, setOpenWalletSettings] = useState(false);
 
   // Query premium status on mount and when auth changes
   useEffect(() => {
@@ -472,6 +501,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
       return;
     }
     if (screen === "contacts") setPulseContactsNav(false);
+    if (screen === "home" && pulseHomeNav) updateOnboarding({ homeTapped: true });
     setShowPayModal(false);
     const validScreens: Screen[] = [
       "home", "dashboard", "addCustomer", "customerLedger",
@@ -742,7 +772,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           onNewContactSeen={() => setNewContactId(null)}
           isGuest={isGuest}
         />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
@@ -756,6 +786,8 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           userName={userName}
           piWalletAddress={bk.user?.walletPublicKey ?? ""}
           walletAddressSaves={bk.user?.walletAddressSaves ?? 0}
+          openWalletEditor={openWalletSettings}
+          onWalletEditorOpened={() => setOpenWalletSettings(false)}
           onSaveWalletAddress={async (address, confirmReset) => {
             if (!bk.isAuthenticated) throw new Error("Please sign in with Pi to save your wallet address.");
             await bk.updateWalletPublicKey(address, confirmReset);
@@ -773,7 +805,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           isPremium={isPremium}
           onOpenPremiumModal={() => setShowPremiumModal(true)}
         />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
@@ -784,7 +816,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
     return (
       <>
         <ReportsAnalytics onNavigate={handleNavigate} isGuest={isGuest} contacts={contacts} refreshKey={refreshNonce} />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
@@ -888,7 +920,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
             setAddContactFromHistory(true);
           }}
         />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
@@ -919,8 +951,21 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           isPremium={isPremium}
           onOpenPremiumModal={() => setShowPremiumModal(true)}
           userWalletAddress={bk.user?.walletPublicKey ?? ""}
+          onboardingMessage={onboardingMessage}
+          onOnboardingBellOpened={(message) => {
+            if (message === "wallet" && !onboarding.walletBellOpened) updateOnboarding({ walletBellOpened: true });
+            if (message === "contact") updateOnboarding({ contactSeen: true });
+          }}
+          onOpenWalletSettings={() => {
+            setOpenWalletSettings(true);
+            handleNavigate("settings");
+          }}
+          pulseAddContact={pulseAddContact}
+          onAddContactTapped={() => {
+            if (pulseAddContact) updateOnboarding({ addContactTapped: true });
+          }}
         />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>

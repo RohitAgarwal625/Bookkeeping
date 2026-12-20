@@ -1,0 +1,52 @@
+/**
+ * First-steps guide for brand-new accounts, shown through the Home bell:
+ *   1. "wallet": no wallet address yet. Bell ripples + dot and shows WALLET message until an
+ *      address is saved; after the bell was opened once, the Settings tab ripples too.
+ *   2. "contact": address saved. Home tab ripples until tapped; bell ripples + dot and shows the
+ *      CONTACT message until the bell is opened once; then Add Contact ripples until tapped.
+ * Progress is kept per user in localStorage. Accounts created before ONBOARDING_START never see it.
+ */
+
+/** Accounts created before this moment are existing users: no guide. */
+export const ONBOARDING_START = Date.parse("2026-12-20T00:00:00+05:30");
+
+export interface OnboardingProgress {
+  /** The bell was opened while the wallet message showed (starts the Settings-tab ripple). */
+  walletBellOpened: boolean;
+  /** The Home tab was tapped after the address was saved (stops the Home-tab ripple). */
+  homeTapped: boolean;
+  /** The bell was opened while the contact message showed (it's gone afterwards). */
+  contactSeen: boolean;
+  /** Add Contact on Home was tapped (stops its ripple). */
+  addContactTapped: boolean;
+}
+
+const EMPTY: OnboardingProgress = { walletBellOpened: false, homeTapped: false, contactSeen: false, addContactTapped: false };
+
+const key = (userId: string) => `bk_onboarding_${userId}`;
+
+export function loadOnboarding(userId: string | undefined): OnboardingProgress {
+  if (!userId) return EMPTY;
+  try {
+    const raw = localStorage.getItem(key(userId));
+    return raw ? { ...EMPTY, ...JSON.parse(raw) } : EMPTY;
+  } catch {
+    return EMPTY;
+  }
+}
+
+export function saveOnboarding(userId: string | undefined, progress: OnboardingProgress): void {
+  if (!userId) return;
+  try {
+    localStorage.setItem(key(userId), JSON.stringify(progress));
+  } catch {
+    // Storage blocked: progress lasts for this visit only.
+  }
+}
+
+export function isBrandNewAccount(createdAt: string | undefined): boolean {
+  const t = createdAt ? Date.parse(createdAt) : NaN;
+  return !isNaN(t) && t >= ONBOARDING_START;
+}
+
+export type OnboardingMessage = "wallet" | "contact" | null;

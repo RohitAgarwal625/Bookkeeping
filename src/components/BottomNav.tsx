@@ -6,9 +6,13 @@ interface BottomNavProps {
   onNavigate?: (screen: string) => void;
   /** Ripple + wiggle the Contacts tab (e.g. right after a contact was saved from History). */
   pulseContacts?: boolean;
+  /** Ripple + wiggle the Home tab (first-steps guide: wallet address just saved). */
+  pulseHome?: boolean;
+  /** Ripple + wiggle the Settings tab (first-steps guide: bell opened, no wallet address yet). */
+  pulseSettings?: boolean;
 }
 
-export function BottomNav({ activeTab, onNavigate, pulseContacts = false }: BottomNavProps) {
+export function BottomNav({ activeTab, onNavigate, pulseContacts = false, pulseHome = false, pulseSettings = false }: BottomNavProps) {
   const [navSize, setNavSize] = useState({ w: 390, h: 64 });
   const [buttonCX, setButtonCX] = useState(195);
   const navRef = useRef<HTMLDivElement>(null);
@@ -42,7 +46,7 @@ export function BottomNav({ activeTab, onNavigate, pulseContacts = false }: Bott
   const renderTab = (item: { id: string; label: string; icon: React.ElementType }) => {
     const Icon = item.icon;
     const isActive = activeTab === item.id;
-    const pulse = pulseContacts && item.id === "contacts";
+    const pulse = (pulseContacts && item.id === "contacts") || (pulseHome && item.id === "home") || (pulseSettings && item.id === "settings");
     return (
       <button
         key={item.id}
@@ -92,7 +96,7 @@ export function BottomNav({ activeTab, onNavigate, pulseContacts = false }: Bott
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50">
-      {pulseContacts && (
+      {(pulseContacts || pulseHome || pulseSettings) && (
         <style>{`@keyframes nav-contact-ripple { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }
 @keyframes nav-contact-wiggle { 0%,100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-14deg) scale(1.15); } 40% { transform: rotate(12deg) scale(1.15); } 60% { transform: rotate(-8deg) scale(1.1); } 80% { transform: rotate(5deg) scale(1.05); } }`}</style>
       )}

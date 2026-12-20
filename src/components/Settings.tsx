@@ -42,6 +42,10 @@ interface SettingsProps {
   savedDisplayName?: string | null;
   /** Saves the Display Name on the backend; throws on failure. */
   onSaveDisplayName?: (name: string) => Promise<void>;
+  /** Open straight on Profile with the wallet address editor open (Home bell's first-steps message). */
+  openWalletEditor?: boolean;
+  /** Called once openWalletEditor has been acted on. */
+  onWalletEditorOpened?: () => void;
 }
 
 /** Saves of a new wallet address allowed: the first entry plus two changes (matches the backend). */
@@ -114,6 +118,8 @@ export function Settings({
   walletAddressSaves = 0,
   savedDisplayName,
   onSaveDisplayName,
+  openWalletEditor: openWalletEditorOnMount = false,
+  onWalletEditorOpened,
 }: SettingsProps) {
   const { isDarkMode, toggleDarkMode } = useDarkMode();
   const [copied, setCopied] = useState(false);
@@ -154,6 +160,20 @@ export function Settings({
   // "Change wallet address" warns first: a new address wipes the ledger.
   const [showWalletChangeWarning, setShowWalletChangeWarning] = useState(false);
   const networkName = PI_NETWORK === "testnet" ? "Pi Testnet" : "Pi Mainnet";
+
+  // Home bell's first-steps message: land on Profile with the wallet address editor open.
+  useEffect(() => {
+    if (!openWalletEditorOnMount) return;
+    setActiveSubScreen("editProfile");
+    if (!isGuest && !piWalletAddress) {
+      setWalletInput("");
+      setWalletError(null);
+      setWalletValidated(false);
+      setIsEditingWallet(true);
+    }
+    onWalletEditorOpened?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openWalletEditorOnMount]);
 
   const startEditingWallet = () => {
     if (isGuest) {

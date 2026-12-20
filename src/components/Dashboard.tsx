@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { BalanceCard } from "./BalanceCard";
 import { BalancePressLogo } from "./BalancePressLogo";
 import { Contact, PaymentHistoryItem, Transaction, getInitials } from "../types";
+import type { OnboardingMessage } from "../lib/onboarding";
 import { formatPiAmount } from "../lib/piAmount";
 
 interface DashboardProps {
@@ -29,6 +30,15 @@ interface DashboardProps {
   onOpenPremiumModal?: () => void;
   /** The user's own Pi wallet address (Settings → Profile): its balance shows while the logo is pressed. */
   userWalletAddress?: string;
+  /** First-steps guide message for brand-new accounts (lib/onboarding.ts); the bell ripples while set. */
+  onboardingMessage?: OnboardingMessage;
+  /** The bell was opened while a first-steps message showed. */
+  onOnboardingBellOpened?: (message: "wallet" | "contact") => void;
+  /** The wallet message was tapped: open Settings → Profile → wallet address. */
+  onOpenWalletSettings?: () => void;
+  /** Ripple the Add Contact button (first-steps guide). */
+  pulseAddContact?: boolean;
+  onAddContactTapped?: () => void;
 }
 
 /** "19 Nov 2026, 14:30" in local time. */
@@ -80,9 +90,17 @@ export function Dashboard({
   isPremium = false,
   onOpenPremiumModal,
   userWalletAddress = "",
+  onboardingMessage = null,
+  onOnboardingBellOpened,
+  onOpenWalletSettings,
+  pulseAddContact = false,
+  onAddContactTapped,
 }: DashboardProps) {
   const [showBell, setShowBell] = useState(false);
   const [bellRead, setBellRead] = useState(false);
+  // First-steps message shown in the open dropdown: kept while it's open even if opening it
+  // marked the message as seen (the contact message goes away after it was opened once).
+  const [openedOnboardingMessage, setOpenedOnboardingMessage] = useState<OnboardingMessage>(null);
   const bellSeenKey = userId ? `bk_bell_seen_${userId}` : null;
   const [bellSeenAt, setBellSeenAt] = useState(() => readBellSeen(bellSeenKey));
   useEffect(() => {
@@ -176,10 +194,15 @@ export function Dashboard({
   })();
   const newestNotificationAt = notifications[0]?.at ?? 0;
   // Guests keep the old behaviour (dot until the bell is opened once).
-  const showBellDot = isGuest ? !bellRead : newestNotificationAt > bellSeenAt;
+  const showBellDot = isGuest ? !bellRead : newestNotificationAt > bellSeenAt || onboardingMessage !== null;
+  const bellRipple = !isGuest && onboardingMessage !== null;
+  const dropdownOnboardingMessage = showBell ? (openedOnboardingMessage ?? onboardingMessage) : null;
 
   const handleBellClick = () => {
-    setShowBell((prev) => !prev);
+    const opening = !showBell;
+    setShowBell(opening);
+    setOpenedOnboardingMessage(opening ? onboardingMessage : null);
+    if (opening && onboardingMessage) onOnboardingBellOpened?.(onboardingMessage);
     setBellRead(true);
     if (!isGuest && bellSeenKey) {
       const seen = Math.max(Date.now(), newestNotificationAt);
@@ -209,6 +232,9 @@ export function Dashboard({
 
   return (
     <div className={`size-full min-h-[100dvh] flex flex-col ${isGuest ? "bg-background" : "bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]"} relative`}>
+      {bellRipple && (
+        <style>{`@keyframes bell-guide-ripple { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }`}</style>
+      )}
       {/* Header (Welcome bar) and its bell dropdown: stuck to the top, they never scroll away */}
       <div ref={topBarRef} style={{ position: "sticky", top: 0, zIndex: 30 }}>
       <header className={`${isGuest ? "bg-background border-b border-gray-100 dark:border-border" : "bg-white dark:bg-card shadow-sm border-b border-transparent dark:border-border"} px-6 py-4 flex justify-between items-center z-20 relative`}>
@@ -225,6 +251,14 @@ export function Dashboard({
             className="p-2 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors relative left-3 flex items-center justify-center"
             style={{ minWidth: "44px", minHeight: "44px" }}
           >
+            {bellRipple && [0, 0.6].map((delay) => (
+              <span
+                key={delay}
+                aria-hidden="true"
+                className="absolute rounded-full pointer-events-none"
+                style={{ width: "36px", height: "36px", background: "rgba(138,83,43,0.35)", animation: "bell-guide-ripple 1.2s ease-out infinite", animationDelay: `${delay}s`, opacity: 0 }}
+              />
+            ))}
             <Bell className="w-5 h-5 text-gray-700 dark:text-foreground" />
             {showBellDot && (
               <span className="absolute w-2 h-2 bg-[#B55A38] rounded-full animate-pulse" style={{ top: "10px", right: "10px" }} />
@@ -242,7 +276,7 @@ export function Dashboard({
       {/* Bell Notification Dropdown — starts flush from header separation line */}
       {showBell && (
         <div className="relative z-30">
-          <div className="fixed inset-0 z-30" onClick={() => setShowBell(false)} />
+          <div className="fixed inset-0 z-30" onClick={() => { setShowBell(false); setOpenedOnboardingMessage(null); }} />
           <div
             ref={alertRef}
             className="absolute top-0 left-0 right-0 z-40 bg-white dark:bg-card border-t border-gray-100 dark:border-border"
@@ -266,7 +300,28 @@ export function Dashboard({
               <p className="text-gray-900 dark:text-foreground font-semibold text-base text-center">Alerts</p>
             </div>
             <div className="min-h-[140px] flex flex-col justify-center">
-              {isGuest || notifications.length === 0 ? (
+              {dropdownOnboardingMessage && (
+                <div
+                  role={dropdownOnboardingMessage === "wallet" ? "button" : undefined}
+                  onClick={dropdownOnboardingMessage === "wallet" ? () => { setShowBell(false); setOpenedOnboardingMessage(null); onOpenWalletSettings?.(); } : undefined}
+                  className={`flex items-start px-5 py-3 w-full border-b border-gray-100 dark:border-border ${dropdownOnboardingMessage === "wallet" ? "cursor-pointer hover:bg-gray-50/80 dark:hover:bg-secondary/50 transition-colors" : ""}`}
+                  style={{ gap: "14px" }}
+                >
+                  <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-[#F5EDE6] dark:bg-[#592C16]/30">
+                    <Bell className="w-3.5 h-3.5 text-[#592C16] dark:text-[#C08552]" />
+                  </div>
+                  <p className="flex-1 min-w-0 text-left text-gray-800 dark:text-foreground text-sm leading-snug">
+                    {dropdownOnboardingMessage === "wallet" ? (
+                      <>
+                        Start your <span className="text-gray-400 dark:text-muted-foreground" style={{ fontWeight: 700 }}>Bookkeeping</span> journey by entering your public key under <em>Settings &gt; Profile</em>.
+                      </>
+                    ) : (
+                      "Your Pi Wallet address is set! Next, tap Add Contact on the Home screen to add your first counterparty to start recording & tracking transactions in your ledger."
+                    )}
+                  </p>
+                </div>
+              )}
+              {dropdownOnboardingMessage && (isGuest || notifications.length === 0) ? null : isGuest || notifications.length === 0 ? (
                 <div className="flex-1 flex items-center justify-center px-3 py-8 text-center overflow-hidden">
                   <p className="text-gray-500 dark:text-muted-foreground text-sm font-medium whitespace-nowrap text-center max-w-full">
                     {isGuest ? "Connect Pi Wallet to start your journey with this dApp!" : "No notifications"}
@@ -318,6 +373,8 @@ export function Dashboard({
             onAddEntry={onNavigateToAddEntry}
             onAutoEntry={onNavigateToAutoEntry}
             isGuest={isGuest}
+            pulseAddContact={pulseAddContact}
+            onAddContactTapped={onAddContactTapped}
           />
         </div>
 
