@@ -176,16 +176,18 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   };
   const onboardingActive = !isGuest && bk.isAuthenticated && isBrandNewAccount(bk.user?.createdAt);
   const hasWalletAddress = !!bk.user?.walletPublicKey;
+  const hasContact = bk.contacts.length > 0;
+  // The contact message stays (bell ripple + dot) until the user has saved their first contact.
   const onboardingMessage: OnboardingMessage = !onboardingActive
     ? null
     : !hasWalletAddress
       ? "wallet"
-      : !onboarding.contactSeen
+      : !hasContact
         ? "contact"
         : null;
   const pulseSettingsNav = onboardingMessage === "wallet" && onboarding.walletBellOpened;
   const pulseHomeNav = onboardingActive && hasWalletAddress && !onboarding.homeTapped;
-  const pulseAddContact = onboardingActive && hasWalletAddress && onboarding.contactSeen && !onboarding.addContactTapped;
+  const pulseAddContact = onboardingMessage === "contact" && onboarding.contactSeen && !onboarding.addContactTapped;
   // Bell's wallet message tapped: Settings opens straight on Profile with the wallet editor open.
   const [openWalletSettings, setOpenWalletSettings] = useState(false);
 
@@ -954,7 +956,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           onboardingMessage={onboardingMessage}
           onOnboardingBellOpened={(message) => {
             if (message === "wallet" && !onboarding.walletBellOpened) updateOnboarding({ walletBellOpened: true });
-            if (message === "contact") updateOnboarding({ contactSeen: true });
+            if (message === "contact" && !onboarding.contactSeen) updateOnboarding({ contactSeen: true });
           }}
           onOpenWalletSettings={() => {
             setOpenWalletSettings(true);

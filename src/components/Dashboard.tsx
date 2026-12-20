@@ -98,8 +98,7 @@ export function Dashboard({
 }: DashboardProps) {
   const [showBell, setShowBell] = useState(false);
   const [bellRead, setBellRead] = useState(false);
-  // First-steps message shown in the open dropdown: kept while it's open even if opening it
-  // marked the message as seen (the contact message goes away after it was opened once).
+  // First-steps message shown in the open dropdown, fixed for as long as it stays open.
   const [openedOnboardingMessage, setOpenedOnboardingMessage] = useState<OnboardingMessage>(null);
   const bellSeenKey = userId ? `bk_bell_seen_${userId}` : null;
   const [bellSeenAt, setBellSeenAt] = useState(() => readBellSeen(bellSeenKey));

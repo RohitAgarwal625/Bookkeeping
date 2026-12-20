@@ -3,7 +3,8 @@
  *   1. "wallet": no wallet address yet. Bell ripples + dot and shows WALLET message until an
  *      address is saved; after the bell was opened once, the Settings tab ripples too.
  *   2. "contact": address saved. Home tab ripples until tapped; bell ripples + dot and shows the
- *      CONTACT message until the bell is opened once; then Add Contact ripples until tapped.
+ *      CONTACT message until the first contact is saved; once the bell was opened, Add Contact
+ *      ripples until tapped.
  * Progress is kept per user in localStorage. Accounts created before ONBOARDING_START never see it.
  */
 
@@ -15,7 +16,7 @@ export interface OnboardingProgress {
   walletBellOpened: boolean;
   /** The Home tab was tapped after the address was saved (stops the Home-tab ripple). */
   homeTapped: boolean;
-  /** The bell was opened while the contact message showed (it's gone afterwards). */
+  /** The bell was opened while the contact message showed (starts the Add Contact ripple). */
   contactSeen: boolean;
   /** Add Contact on Home was tapped (stops its ripple). */
   addContactTapped: boolean;
