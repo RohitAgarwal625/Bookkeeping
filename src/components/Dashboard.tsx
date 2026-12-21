@@ -32,13 +32,17 @@ interface DashboardProps {
   userWalletAddress?: string;
   /** First-steps guide message for brand-new accounts (lib/onboarding.ts); the bell ripples while set. */
   onboardingMessage?: OnboardingMessage;
+  /** The bell was already opened for the current message: its ripple stops, the dot stays. */
+  onboardingBellOpened?: boolean;
   /** The bell was opened while a first-steps message showed. */
-  onOnboardingBellOpened?: (message: "wallet" | "contact") => void;
+  onOnboardingBellOpened?: (message: "wallet" | "contact" | "transaction") => void;
   /** The wallet message was tapped: open Settings → Profile → wallet address. */
   onOpenWalletSettings?: () => void;
   /** Ripple the Add Contact button (first-steps guide). */
   pulseAddContact?: boolean;
   onAddContactTapped?: () => void;
+  /** Ripple the Add Transaction button (first-steps guide). */
+  pulseAddTransaction?: boolean;
 }
 
 /** "19 Nov 2026, 14:30" in local time. */
@@ -91,10 +95,12 @@ export function Dashboard({
   onOpenPremiumModal,
   userWalletAddress = "",
   onboardingMessage = null,
+  onboardingBellOpened = false,
   onOnboardingBellOpened,
   onOpenWalletSettings,
   pulseAddContact = false,
   onAddContactTapped,
+  pulseAddTransaction = false,
 }: DashboardProps) {
   const [showBell, setShowBell] = useState(false);
   const [bellRead, setBellRead] = useState(false);
@@ -194,7 +200,7 @@ export function Dashboard({
   const newestNotificationAt = notifications[0]?.at ?? 0;
   // Guests keep the old behaviour (dot until the bell is opened once).
   const showBellDot = isGuest ? !bellRead : newestNotificationAt > bellSeenAt || onboardingMessage !== null;
-  const bellRipple = !isGuest && onboardingMessage !== null;
+  const bellRipple = !isGuest && onboardingMessage !== null && !onboardingBellOpened;
   const dropdownOnboardingMessage = showBell ? (openedOnboardingMessage ?? onboardingMessage) : null;
 
   const handleBellClick = () => {
@@ -232,7 +238,8 @@ export function Dashboard({
   return (
     <div className={`size-full min-h-[100dvh] flex flex-col ${isGuest ? "bg-background" : "bg-gradient-to-b from-white to-[#F5EDE6]/30 dark:from-[#0F1115] dark:to-[#0F1115]"} relative`}>
       {bellRipple && (
-        <style>{`@keyframes bell-guide-ripple { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }`}</style>
+        <style>{`@keyframes bell-guide-ripple { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes bell-guide-wiggle { 0%,100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-14deg) scale(1.15); } 40% { transform: rotate(12deg) scale(1.15); } 60% { transform: rotate(-8deg) scale(1.1); } 80% { transform: rotate(5deg) scale(1.05); } }`}</style>
       )}
       {/* Header (Welcome bar) and its bell dropdown: stuck to the top, they never scroll away */}
       <div ref={topBarRef} style={{ position: "sticky", top: 0, zIndex: 30 }}>
@@ -258,7 +265,10 @@ export function Dashboard({
                 style={{ width: "36px", height: "36px", background: "rgba(138,83,43,0.35)", animation: "bell-guide-ripple 1.2s ease-out infinite", animationDelay: `${delay}s`, opacity: 0 }}
               />
             ))}
-            <Bell className="w-5 h-5 text-gray-700 dark:text-foreground" />
+            <Bell
+              className={`w-5 h-5 ${bellRipple ? "text-[#592C16] dark:text-[#C08552]" : "text-gray-700 dark:text-foreground"}`}
+              style={bellRipple ? { animation: "bell-guide-wiggle 0.6s ease-in-out infinite" } : undefined}
+            />
             {showBellDot && (
               <span className="absolute w-2 h-2 bg-[#B55A38] rounded-full animate-pulse" style={{ top: "10px", right: "10px" }} />
             )}
@@ -314,8 +324,10 @@ export function Dashboard({
                       <>
                         Start your <span className="text-gray-400 dark:text-muted-foreground" style={{ fontWeight: 700 }}>Bookkeeping</span> journey by entering your public key under <em>Settings &gt; Profile</em>.
                       </>
-                    ) : (
+                    ) : dropdownOnboardingMessage === "contact" ? (
                       "Your Pi Wallet address is set! Next, tap Add Contact on the Home screen to add your first counterparty to start recording & tracking transactions in your ledger."
+                    ) : (
+                      "Your first contact is saved! Now tap Add Transaction to record an entry, or Pay to send Pi, and your ledger starts tracking it."
                     )}
                   </p>
                 </div>
@@ -374,6 +386,7 @@ export function Dashboard({
             isGuest={isGuest}
             pulseAddContact={pulseAddContact}
             onAddContactTapped={onAddContactTapped}
+            pulseAddTransaction={pulseAddTransaction}
           />
         </div>
 

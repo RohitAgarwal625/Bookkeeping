@@ -12,9 +12,11 @@ interface BalanceCardProps {
   /** Ripple the Add Contact button (first-steps guide) until it's tapped. */
   pulseAddContact?: boolean;
   onAddContactTapped?: () => void;
+  /** Ripple the Add Transaction button (first-steps guide). */
+  pulseAddTransaction?: boolean;
 }
 
-export function BalanceCard({ onAddCustomer, onAddEntry, onAutoEntry, isGuest, totalDebit, totalCredit, pulseAddContact = false, onAddContactTapped }: BalanceCardProps) {
+export function BalanceCard({ onAddCustomer, onAddEntry, onAutoEntry, isGuest, totalDebit, totalCredit, pulseAddContact = false, onAddContactTapped, pulseAddTransaction = false }: BalanceCardProps) {
   const [showPioneerDialog, setShowPioneerDialog] = useState(false);
   const [showTransactionDialog, setShowTransactionDialog] = useState(false);
   const [pioneerTooltip, setPioneerTooltip] = useState<"individual" | "business" | null>(null);
@@ -51,9 +53,11 @@ export function BalanceCard({ onAddCustomer, onAddEntry, onAutoEntry, isGuest, t
       <div className="grid grid-cols-2 gap-4 mt-4">
         <button onClick={() => { onAddContactTapped?.(); setShowPioneerDialog(true); }} className="flex flex-col items-center gap-2 py-2 group">
           <div className="relative w-14 h-14 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow" style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}>
+            {(pulseAddContact || pulseAddTransaction) && (
+              <style>{`@keyframes add-contact-guide-ripple { 0% { transform: scale(0.9); opacity: 0.8; } 100% { transform: scale(1.7); opacity: 0; } }`}</style>
+            )}
             {pulseAddContact && (
               <>
-                <style>{`@keyframes add-contact-guide-ripple { 0% { transform: scale(0.9); opacity: 0.8; } 100% { transform: scale(1.7); opacity: 0; } }`}</style>
                 {[0, 0.6].map((delay) => (
                   <span
                     key={delay}
@@ -69,8 +73,16 @@ export function BalanceCard({ onAddCustomer, onAddEntry, onAutoEntry, isGuest, t
           <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">Add Contact</span>
         </button>
         <button onClick={() => setShowTransactionDialog(true)} className="flex flex-col items-center gap-2 py-2 group">
-          <div className="w-14 h-14 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow" style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}>
-            <Plus className="w-6 h-6 text-white" />
+          <div className="relative w-14 h-14 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow" style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}>
+            {pulseAddTransaction && [0, 0.6].map((delay) => (
+              <span
+                key={delay}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full pointer-events-none"
+                style={{ background: "rgba(138,83,43,0.35)", animation: "add-contact-guide-ripple 1.2s ease-out infinite", animationDelay: `${delay}s`, opacity: 0 }}
+              />
+            ))}
+            <Plus className="w-6 h-6 text-white relative" />
           </div>
           <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">Add Transaction</span>
         </button>

@@ -5,6 +5,11 @@
  *   2. "contact": address saved. Home tab ripples until tapped; bell ripples + dot and shows the
  *      CONTACT message until the first contact is saved; once the bell was opened, Add Contact
  *      ripples until tapped.
+ *   3. "transaction": first contact saved, no entry yet. Home tab ripples again until tapped; bell
+ *      ripples + dot and shows the TRANSACTION message until the first transaction or payment;
+ *      once the bell was opened, Add Transaction and the Pay button ripple until then.
+ * The bell ripples (and wiggles) only until it is opened for the current message; its dot stays
+ * until that step is done.
  * Progress is kept per user in localStorage. Accounts created before ONBOARDING_START never see it.
  */
 
@@ -20,9 +25,13 @@ export interface OnboardingProgress {
   contactSeen: boolean;
   /** Add Contact on Home was tapped (stops its ripple). */
   addContactTapped: boolean;
+  /** The Home tab was tapped after the first contact was saved (stops the second Home-tab ripple). */
+  homeTappedAfterContact: boolean;
+  /** The bell was opened while the transaction message showed (starts the Add Transaction / Pay ripple). */
+  transactionSeen: boolean;
 }
 
-const EMPTY: OnboardingProgress = { walletBellOpened: false, homeTapped: false, contactSeen: false, addContactTapped: false };
+const EMPTY: OnboardingProgress = { walletBellOpened: false, homeTapped: false, contactSeen: false, addContactTapped: false, homeTappedAfterContact: false, transactionSeen: false };
 
 const key = (userId: string) => `bk_onboarding_${userId}`;
 
@@ -50,4 +59,4 @@ export function isBrandNewAccount(createdAt: string | undefined): boolean {
   return !isNaN(t) && t >= ONBOARDING_START;
 }
 
-export type OnboardingMessage = "wallet" | "contact" | null;
+export type OnboardingMessage = "wallet" | "contact" | "transaction" | null;

@@ -177,17 +177,30 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   const onboardingActive = !isGuest && bk.isAuthenticated && isBrandNewAccount(bk.user?.createdAt);
   const hasWalletAddress = !!bk.user?.walletPublicKey;
   const hasContact = bk.contacts.length > 0;
-  // The contact message stays (bell ripple + dot) until the user has saved their first contact.
+  // Saved entries and in-app payments both show up in a contact's totals.
+  const hasTransaction = bk.contacts.some((c) => c.totalCredit > 0 || c.totalDebit > 0);
+  // Each message stays (bell dot) until its step is done: address saved, first contact, first entry/payment.
   const onboardingMessage: OnboardingMessage = !onboardingActive
     ? null
     : !hasWalletAddress
       ? "wallet"
       : !hasContact
         ? "contact"
-        : null;
+        : !hasTransaction
+          ? "transaction"
+          : null;
+  // The bell ripples only until it is opened for the current message.
+  const onboardingBellOpened =
+    onboardingMessage === "wallet" ? onboarding.walletBellOpened
+      : onboardingMessage === "contact" ? onboarding.contactSeen
+        : onboardingMessage === "transaction" ? onboarding.transactionSeen
+          : false;
   const pulseSettingsNav = onboardingMessage === "wallet" && onboarding.walletBellOpened;
-  const pulseHomeNav = onboardingActive && hasWalletAddress && !onboarding.homeTapped;
+  const pulseHomeNav = onboardingMessage === "transaction"
+    ? !onboarding.homeTappedAfterContact
+    : onboardingActive && hasWalletAddress && !onboarding.homeTapped;
   const pulseAddContact = onboardingMessage === "contact" && onboarding.contactSeen && !onboarding.addContactTapped;
+  const pulseAddTransaction = onboardingMessage === "transaction" && onboarding.transactionSeen;
   // Bell's wallet message tapped: Settings opens straight on Profile with the wallet editor open.
   const [openWalletSettings, setOpenWalletSettings] = useState(false);
 
@@ -503,7 +516,9 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
       return;
     }
     if (screen === "contacts") setPulseContactsNav(false);
-    if (screen === "home" && pulseHomeNav) updateOnboarding({ homeTapped: true });
+    if (screen === "home" && pulseHomeNav) {
+      updateOnboarding(onboardingMessage === "transaction" ? { homeTapped: true, homeTappedAfterContact: true } : { homeTapped: true });
+    }
     setShowPayModal(false);
     const validScreens: Screen[] = [
       "home", "dashboard", "addCustomer", "customerLedger",
@@ -774,7 +789,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           onNewContactSeen={() => setNewContactId(null)}
           isGuest={isGuest}
         />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} pulsePay={pulseAddTransaction} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
@@ -807,7 +822,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           isPremium={isPremium}
           onOpenPremiumModal={() => setShowPremiumModal(true)}
         />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} pulsePay={pulseAddTransaction} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
@@ -818,7 +833,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
     return (
       <>
         <ReportsAnalytics onNavigate={handleNavigate} isGuest={isGuest} contacts={contacts} refreshKey={refreshNonce} />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} pulsePay={pulseAddTransaction} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
@@ -922,7 +937,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
             setAddContactFromHistory(true);
           }}
         />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} pulsePay={pulseAddTransaction} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>
@@ -954,20 +969,23 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           onOpenPremiumModal={() => setShowPremiumModal(true)}
           userWalletAddress={bk.user?.walletPublicKey ?? ""}
           onboardingMessage={onboardingMessage}
+          onboardingBellOpened={onboardingBellOpened}
           onOnboardingBellOpened={(message) => {
             if (message === "wallet" && !onboarding.walletBellOpened) updateOnboarding({ walletBellOpened: true });
             if (message === "contact" && !onboarding.contactSeen) updateOnboarding({ contactSeen: true });
+            if (message === "transaction" && !onboarding.transactionSeen) updateOnboarding({ transactionSeen: true });
           }}
           onOpenWalletSettings={() => {
             setOpenWalletSettings(true);
             handleNavigate("settings");
           }}
           pulseAddContact={pulseAddContact}
+          pulseAddTransaction={pulseAddTransaction}
           onAddContactTapped={() => {
             if (pulseAddContact) updateOnboarding({ addContactTapped: true });
           }}
         />
-        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} />}
+        {showNav && <BottomNav activeTab={activeTab} onNavigate={handleNavigate} pulseContacts={pulseContactsNav} pulseHome={pulseHomeNav} pulseSettings={pulseSettingsNav} pulsePay={pulseAddTransaction} />}
         {sharedOverlays}
         <Toaster position="bottom-center" />
       </>

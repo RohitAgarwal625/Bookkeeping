@@ -10,9 +10,11 @@ interface BottomNavProps {
   pulseHome?: boolean;
   /** Ripple + wiggle the Settings tab (first-steps guide: bell opened, no wallet address yet). */
   pulseSettings?: boolean;
+  /** Ripple the centre Pay button (first-steps guide: first contact saved, no entry yet). */
+  pulsePay?: boolean;
 }
 
-export function BottomNav({ activeTab, onNavigate, pulseContacts = false, pulseHome = false, pulseSettings = false }: BottomNavProps) {
+export function BottomNav({ activeTab, onNavigate, pulseContacts = false, pulseHome = false, pulseSettings = false, pulsePay = false }: BottomNavProps) {
   const [navSize, setNavSize] = useState({ w: 390, h: 64 });
   const [buttonCX, setButtonCX] = useState(195);
   const navRef = useRef<HTMLDivElement>(null);
@@ -96,8 +98,9 @@ export function BottomNav({ activeTab, onNavigate, pulseContacts = false, pulseH
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50">
-      {(pulseContacts || pulseHome || pulseSettings) && (
+      {(pulseContacts || pulseHome || pulseSettings || pulsePay) && (
         <style>{`@keyframes nav-contact-ripple { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes nav-pay-ripple { 0% { transform: scale(0.9); opacity: 0.8; } 100% { transform: scale(1.7); opacity: 0; } }
 @keyframes nav-contact-wiggle { 0%,100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-14deg) scale(1.15); } 40% { transform: rotate(12deg) scale(1.15); } 60% { transform: rotate(-8deg) scale(1.1); } 80% { transform: rotate(5deg) scale(1.05); } }`}</style>
       )}
       <div
@@ -127,7 +130,15 @@ export function BottomNav({ activeTab, onNavigate, pulseContacts = false, pulseH
               className="absolute w-14 h-14 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow"
               style={{ top: "-27px", background: "linear-gradient(to right, #592C16, #8A532B)", boxShadow: "0 6px 20px rgba(89, 44, 22, 0.45)" }}
             >
-              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              {pulsePay && [0, 0.6].map((delay) => (
+                <span
+                  key={delay}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full pointer-events-none"
+                  style={{ background: "rgba(138,83,43,0.35)", animation: "nav-pay-ripple 1.2s ease-out infinite", animationDelay: `${delay}s`, opacity: 0 }}
+                />
+              ))}
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg" className="relative">
                 <text x="12" y="12" textAnchor="middle" dominantBaseline="central" fill="white" fontSize="20" fontWeight="bold" fontFamily="serif">π</text>
               </svg>
             </button>
