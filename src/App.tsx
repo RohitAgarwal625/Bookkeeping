@@ -805,6 +805,8 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           walletAddressSaves={bk.user?.walletAddressSaves ?? 0}
           openWalletEditor={openWalletSettings}
           onWalletEditorOpened={() => setOpenWalletSettings(false)}
+          autoShowWalletInfo={onboardingMessage === "wallet" && !onboarding.walletInfoShown}
+          onWalletInfoAutoShown={() => updateOnboarding({ walletInfoShown: true })}
           onSaveWalletAddress={async (address, confirmReset) => {
             if (!bk.isAuthenticated) throw new Error("Please sign in with Pi to save your wallet address.");
             await bk.updateWalletPublicKey(address, confirmReset);

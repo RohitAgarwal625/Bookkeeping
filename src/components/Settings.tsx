@@ -46,6 +46,10 @@ interface SettingsProps {
   openWalletEditor?: boolean;
   /** Called once openWalletEditor has been acted on. */
   onWalletEditorOpened?: () => void;
+  /** First-steps guide: open the wallet address info box by itself the next time Profile shows. */
+  autoShowWalletInfo?: boolean;
+  /** Called once the info box was opened automatically. */
+  onWalletInfoAutoShown?: () => void;
 }
 
 /** Saves of a new wallet address allowed: the first entry plus two changes (matches the backend). */
@@ -120,6 +124,8 @@ export function Settings({
   onSaveDisplayName,
   openWalletEditor: openWalletEditorOnMount = false,
   onWalletEditorOpened,
+  autoShowWalletInfo = false,
+  onWalletInfoAutoShown,
 }: SettingsProps) {
   const { isDarkMode, toggleDarkMode } = useDarkMode();
   const [copied, setCopied] = useState(false);
@@ -174,6 +180,14 @@ export function Settings({
     onWalletEditorOpened?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openWalletEditorOnMount]);
+
+  // First-steps guide: the first time Profile shows (via the bell message or the Settings tab), the info box opens by itself.
+  useEffect(() => {
+    if (activeSubScreen !== "editProfile" || !autoShowWalletInfo) return;
+    setShowWalletInfo(true);
+    onWalletInfoAutoShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSubScreen, autoShowWalletInfo]);
 
   const startEditingWallet = () => {
     if (isGuest) {

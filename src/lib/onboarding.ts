@@ -29,9 +29,11 @@ export interface OnboardingProgress {
   homeTappedAfterContact: boolean;
   /** The bell was opened while the transaction message showed (starts the Add Transaction / Pay ripple). */
   transactionSeen: boolean;
+  /** The wallet address info box was opened automatically once (Settings → Profile, step 1). */
+  walletInfoShown: boolean;
 }
 
-const EMPTY: OnboardingProgress = { walletBellOpened: false, homeTapped: false, contactSeen: false, addContactTapped: false, homeTappedAfterContact: false, transactionSeen: false };
+const EMPTY: OnboardingProgress = { walletBellOpened: false, homeTapped: false, contactSeen: false, addContactTapped: false, homeTappedAfterContact: false, transactionSeen: false, walletInfoShown: false };
 
 const key = (userId: string) => `bk_onboarding_${userId}`;
 
