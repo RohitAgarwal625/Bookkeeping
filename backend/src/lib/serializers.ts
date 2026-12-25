@@ -17,9 +17,12 @@ export function serializeUser(user: User) {
     walletPublicKey: user.walletPublicKey,
     walletAddressSaves: user.walletAddressSaves,
     automaticFetches: user.automaticFetches,
-    // Free fetches (5), every fetch pack the user bought and 1 per 5 in-app payments sent.
+    // Free fetches (5), every fetch pack the user bought, 1 per 5 in-app payments sent and
+    // those earned with daily check-ins (streakFetches).
     automaticFetchLimit: automaticFetchLimit(user),
     purchasedFetches: user.purchasedFetches,
+    // Automatic fetches earned with the monthly daily check-in (never expire).
+    streakFetches: user.streakFetches,
     // Confirmed in-app payments the user sent, and how many more earn the next free fetch (1-5).
     inAppPayments: user.inAppPayments,
     paymentsToNextFetch: PAYMENTS_PER_EARNED_FETCH - (user.inAppPayments % PAYMENTS_PER_EARNED_FETCH),

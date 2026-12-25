@@ -7,6 +7,7 @@
 
 import type {
   PiLoginResponse,
+  CheckInResult,
   Contact,
   CreateContactInput,
   CreateTransactionInput,
@@ -156,6 +157,9 @@ export const usersApi = {
   /** Count one Automatic fetch (a scan that added at least one entry). 403 AUTOMATIC_FETCH_LIMIT at the limit. */
   countAutomaticFetch: () =>
     request<{ user: User }>(`/api/users/me/automatic-fetches`, { method: "POST" }),
+  /** Record today's visit ("YYYY-MM-DD" in the user's own time zone) and get this month's check-in calendar. */
+  checkIn: (localDate: string) =>
+    request<CheckInResult>(`/api/users/me/check-in`, { method: "POST", body: JSON.stringify({ localDate }) }),
   /** The fetch packs on sale and the user's own purchases (newest first). */
   fetchPacks: () => request<FetchPacksResponse>(`/api/users/me/fetch-packs`),
   /**

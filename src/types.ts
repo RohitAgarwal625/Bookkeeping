@@ -179,7 +179,27 @@ export interface User {
   inAppPayments?: number;
   /** In-app payments still to send to earn the next free fetch (1-5). */
   paymentsToNextFetch?: number;
+  /** Automatic fetches earned with daily check-ins (lifetime, never expire). */
+  streakFetches?: number;
   createdAt: string;
+}
+
+/** POST /api/users/me/check-in: this month's check-in calendar (days visited in the user's own time zone). */
+export interface CheckInResult {
+  /** "YYYY-MM" */
+  month: string;
+  daysInMonth: number;
+  /** Day-of-month numbers checked in this month, ascending. */
+  days: number[];
+  daysVisited: number;
+  /** Fetches earned this month (1 per milestone reached, max 5). */
+  earnedThisMonth: number;
+  /** Fetches earned by this check-in (0 or 1): shows the celebration. */
+  earnedNow: number;
+  /** Next milestone above daysVisited in this month, or null. */
+  nextMilestone: number | null;
+  milestones: number[];
+  user: User;
 }
 
 /** A fetch pack on sale (GET /api/users/me/fetch-packs); prices come only from the server. */

@@ -1,8 +1,9 @@
-import { Bell, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Bell, ArrowDownLeft, ArrowUpRight, CalendarDays } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { BalanceCard } from "./BalanceCard";
 import { BalancePressLogo } from "./BalancePressLogo";
-import { Contact, PaymentHistoryItem, Transaction, getInitials } from "../types";
+import { CheckInCalendarDialog, CheckInRewardDialog } from "./CheckInCalendar";
+import { CheckInResult, Contact, PaymentHistoryItem, Transaction, getInitials } from "../types";
 import type { OnboardingMessage } from "../lib/onboarding";
 import { formatPiAmount } from "../lib/piAmount";
 
@@ -43,6 +44,13 @@ interface DashboardProps {
   onAddContactTapped?: () => void;
   /** Ripple the Add Transaction button (first-steps guide). */
   pulseAddTransaction?: boolean;
+  /** This month's daily check-ins (calendar icon beside the bell); null while loading. */
+  checkIn?: CheckInResult | null;
+  /** Guests tap the calendar icon: show the sign-in prompt. */
+  onGuestCalendar?: () => void;
+  /** A check-in that just reached a milestone: the celebration shows while set. */
+  checkInReward?: CheckInResult | null;
+  onCloseCheckInReward?: () => void;
 }
 
 /** "19 Nov 2026, 14:30" in local time. */
@@ -101,8 +109,13 @@ export function Dashboard({
   pulseAddContact = false,
   onAddContactTapped,
   pulseAddTransaction = false,
+  checkIn = null,
+  onGuestCalendar,
+  checkInReward = null,
+  onCloseCheckInReward,
 }: DashboardProps) {
   const [showBell, setShowBell] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
   const [bellRead, setBellRead] = useState(false);
   // First-steps message shown in the open dropdown, fixed for as long as it stays open.
   const [openedOnboardingMessage, setOpenedOnboardingMessage] = useState<OnboardingMessage>(null);
@@ -251,6 +264,14 @@ export function Dashboard({
           </div>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => { if (isGuest) { onGuestCalendar?.(); return; } setShowBell(false); setShowCalendar(true); }}
+            aria-label="Daily check-in calendar"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors relative left-3 flex items-center justify-center"
+            style={{ minWidth: "44px", minHeight: "44px" }}
+          >
+            <CalendarDays className="w-5 h-5 text-gray-700 dark:text-foreground" />
+          </button>
           <button
             onClick={handleBellClick}
             aria-label="Alerts"
@@ -429,6 +450,8 @@ export function Dashboard({
 
       </div>
 
+      {showCalendar && <CheckInCalendarDialog data={checkIn} onClose={() => setShowCalendar(false)} />}
+      {checkInReward && !showCalendar && <CheckInRewardDialog result={checkInReward} onClose={() => onCloseCheckInReward?.()} />}
     </div>
   );
 }

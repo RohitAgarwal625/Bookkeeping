@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { countAutomaticFetch, getFetchPacks, getMe, getOrCreateUser, logout, updateMyWallet, updateUser } from "../controllers/users.controller";
+import { checkIn, countAutomaticFetch, getFetchPacks, getMe, getOrCreateUser, logout, updateMyWallet, updateUser } from "../controllers/users.controller";
 import { refundFetchPurchase } from "../controllers/fetchRefunds.controller";
 import { sessionAuth } from "../middleware/auth";
 import { validate } from "../middleware/validate";
-import { fetchPurchaseIdSchema, getUserSchema, updateUserSchema, updateWalletSchema } from "../schemas/user.schema";
+import { checkInSchema, fetchPurchaseIdSchema, getUserSchema, updateUserSchema, updateWalletSchema } from "../schemas/user.schema";
 import { authLimiter, readLimiter, writeLimiter } from "../middleware/rateLimiter";
 
 const router = Router();
@@ -20,6 +20,10 @@ router.put(
 
 // Authenticated: count one Automatic fetch (a scan that added at least one entry).
 router.post("/me/automatic-fetches", sessionAuth, writeLimiter, countAutomaticFetch);
+
+// Authenticated: daily check-in (once per local calendar day); days visited in a month earn
+// Automatic fetches at the CHECK_IN_MILESTONES.
+router.post("/me/check-in", sessionAuth, writeLimiter, validate(checkInSchema), checkIn);
 
 // Authenticated: the fetch packs on sale and the user's own purchases.
 // Must stay above GET /:walletAddress, like /me.

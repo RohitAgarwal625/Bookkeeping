@@ -26,16 +26,39 @@ export interface User {
   walletAddressSaves: number;
   /** Automatic fetches used (scans that added at least one entry); lifetime, never reset. */
   automaticFetches: number;
-  /** Automatic fetches allowed: the free ones plus every fetch pack bought. */
+  /** Automatic fetches allowed: the free ones, every fetch pack bought, 1 per 5 in-app payments sent and the daily check-in ones. */
   automaticFetchLimit: number;
   /** Automatic fetches bought with Pi (fetch packs). */
   purchasedFetches: number;
+  /** Automatic fetches earned with the monthly daily check-in (never expire). */
+  streakFetches: number;
   /** Confirmed in-app payments the user sent; every 5 earn 1 free Automatic fetch. */
   inAppPayments: number;
   /** In-app payments still to send to earn the next free fetch (1-5). */
   paymentsToNextFetch: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * POST /api/users/me/check-in { localDate: "YYYY-MM-DD" } (today in the user's own time zone).
+ * Days visited in a calendar month earn 1 Automatic fetch at each milestone (7, 14, 21, 28, 30).
+ */
+export interface CheckInResult {
+  /** "YYYY-MM" of localDate. */
+  month: string;
+  daysInMonth: number;
+  /** Day-of-month numbers checked in this month, ascending. */
+  days: number[];
+  daysVisited: number;
+  /** Automatic fetches earned this month so far (milestones reached). */
+  earnedThisMonth: number;
+  /** 1 when this call reached a milestone, else 0. */
+  earnedNow: number;
+  /** Next milestone above daysVisited that fits in this month, or null. */
+  nextMilestone: number | null;
+  milestones: number[];
+  user: User;
 }
 
 /** A fetch pack on sale (GET /api/users/me/fetch-packs); prices come only from the server. */

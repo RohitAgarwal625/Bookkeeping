@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { serializeFetchPurchase, serializeUser } from "../lib/serializers";
-import { automaticFetchLimit, FETCH_PACKS, FREE_AUTOMATIC_FETCHES, PAYMENTS_PER_EARNED_FETCH, sendAutomaticFetchLimitReached } from "../lib/limits";
+import { automaticFetchLimit, CHECK_IN_MILESTONES, FETCH_PACKS, FREE_AUTOMATIC_FETCHES, PAYMENTS_PER_EARNED_FETCH, sendAutomaticFetchLimitReached, streakFetchesForDays } from "../lib/limits";
 import { config } from "../lib/config";
 import { ledgerLockKey, normalizeAddress } from "../lib/paymentIntents";
 import { lockKeys, LOCKED_TX_OPTIONS } from "./transactions.controller";
@@ -290,7 +290,7 @@ export async function logout(
  * Counts one Automatic fetch. The Automatic Transaction screen calls it once per scan, after
  * the scan's entries are saved, and only when the scan added at least one entry (a scan that
  * adds 0 is free). Counted atomically: never past the user's limit (5 free + purchasedFetches +
- * 1 per 5 in-app payments sent),
+ * 1 per 5 in-app payments sent + streakFetches),
  * even with two scans finishing at once. At the limit → 403 AUTOMATIC_FETCH_LIMIT. 200 { user }
  * with the new count.
  */
@@ -306,7 +306,7 @@ export async function countAutomaticFetch(
       UPDATE "User"
       SET "automaticFetches" = "automaticFetches" + 1, "updatedAt" = NOW()
       WHERE "id" = ${userId}
-        AND "automaticFetches" < ${FREE_AUTOMATIC_FETCHES} + "purchasedFetches" + "inAppPayments" / ${PAYMENTS_PER_EARNED_FETCH}`;
+        AND "automaticFetches" < ${FREE_AUTOMATIC_FETCHES} + "purchasedFetches" + "inAppPayments" / ${PAYMENTS_PER_EARNED_FETCH} + "streakFetches"`;
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (count === 0) {
       sendAutomaticFetchLimitReached(res, automaticFetchLimit(user));
@@ -337,6 +337,93 @@ export async function getFetchPacks(
     res.status(200).json({
       packs: FETCH_PACKS.map((p) => ({ productId: p.productId, amount: p.amount, fetches: p.fetches })),
       purchases: purchases.map(serializeFetchPurchase),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** "YYYY-MM-DD" (UTC) of a Date. */
+function utcDateString(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * POST /api/users/me/check-in  { localDate: "YYYY-MM-DD" }
+ * The app calls it when it opens, with today's date in the user's own time zone. Records one
+ * CheckIn per day; the distinct days visited in that calendar month earn Automatic fetches at
+ * CHECK_IN_MILESTONES (1 each, added to User.streakFetches, never expire).
+ * - localDate must be "today" somewhere on Earth right now (UTC-12 .. UTC+14), else 400
+ *   INVALID_CHECK_IN_DATE.
+ * - A day before the user's latest check-in is not inserted (no backfilling, e.g. after a time
+ *   zone change); the month's state is returned with earnedNow 0.
+ * - Idempotent: the same day again returns the same state with earnedNow 0.
+ * 200 { month, daysInMonth, days, daysVisited, earnedThisMonth, earnedNow, nextMilestone,
+ *   milestones, user }.
+ */
+export async function checkIn(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = req.user!.id;
+    const localDate: string = req.body.localDate;
+    const now = Date.now();
+    const earliest = utcDateString(new Date(now - 12 * HOUR_MS));
+    const latest = utcDateString(new Date(now + 14 * HOUR_MS));
+    if (localDate < earliest || localDate > latest) {
+      res.status(400).json({
+        error: "INVALID_CHECK_IN_DATE",
+        message: "The check-in date must be today's date in your time zone.",
+      });
+      return;
+    }
+
+    const day = new Date(`${localDate}T00:00:00Z`);
+    const year = day.getUTCFullYear();
+    const monthIndex = day.getUTCMonth();
+    const monthStart = new Date(Date.UTC(year, monthIndex, 1));
+    const nextMonthStart = new Date(Date.UTC(year, monthIndex + 1, 1));
+    const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+
+    const result = await prisma.$transaction(async (tx) => {
+      // Serializes check-ins of one user, so a milestone is never counted twice.
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+      const last = await tx.checkIn.findFirst({ where: { userId }, orderBy: { day: "desc" }, select: { day: true } });
+      let earnedNow = 0;
+      if (!last || day >= last.day) {
+        const inserted = await tx.checkIn.createMany({ data: [{ userId, day }], skipDuplicates: true });
+        if (inserted.count === 1) {
+          const count = await tx.checkIn.count({ where: { userId, day: { gte: monthStart, lt: nextMonthStart } } });
+          earnedNow = streakFetchesForDays(count) - streakFetchesForDays(count - 1);
+          if (earnedNow > 0) {
+            await tx.user.update({ where: { id: userId }, data: { streakFetches: { increment: earnedNow } } });
+          }
+        }
+      }
+      const rows = await tx.checkIn.findMany({
+        where: { userId, day: { gte: monthStart, lt: nextMonthStart } },
+        orderBy: { day: "asc" },
+        select: { day: true },
+      });
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      return { earnedNow, days: rows.map((r) => r.day.getUTCDate()), user };
+    });
+
+    const daysVisited = result.days.length;
+    res.status(200).json({
+      month: localDate.slice(0, 7),
+      daysInMonth,
+      days: result.days,
+      daysVisited,
+      earnedThisMonth: streakFetchesForDays(daysVisited),
+      earnedNow: result.earnedNow,
+      nextMilestone: CHECK_IN_MILESTONES.find((m) => m > daysVisited && m <= daysInMonth) ?? null,
+      milestones: [...CHECK_IN_MILESTONES],
+      user: serializeUser(result.user),
     });
   } catch (err) {
     next(err);

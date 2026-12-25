@@ -210,6 +210,13 @@ export function useBookkeeping() {
     return res.user;
   }, []);
 
+  /** Daily check-in (Home calendar): records today's visit and returns this month's calendar. Throws on failure. */
+  const checkIn = useCallback(async (localDate: string) => {
+    const res = await usersApi.checkIn(localDate);
+    setUser(res.user);
+    return res;
+  }, []);
+
   /**
    * Reload the signed-in user from the server (fetches left, wallet address...). A fetch pack can
    * be completed without the app seeing it finish (Pi Wallet round-trip, incomplete-payment path,
@@ -328,6 +335,7 @@ export function useBookkeeping() {
     addTransaction,
     importScannedTransactions,
     countAutomaticFetch,
+    checkIn,
     refreshUser,
     loadFetchPacks,
     buyFetchPack,

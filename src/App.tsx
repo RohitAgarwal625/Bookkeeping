@@ -3,6 +3,7 @@ import { Wallet, History } from "lucide-react";
 import penFeatherIcon from "./assets/penfeathericon.png";
 import bookLogo from "./assets/logo.svg";
 import { Dashboard } from "./components/Dashboard";
+import { localDateString } from "./components/CheckInCalendar";
 import { AddCustomer } from "./components/AddCustomer";
 import { CustomerLedger } from "./components/CustomerLedger";
 import { ReportsAnalytics } from "./components/ReportsAnalytics";
@@ -21,7 +22,7 @@ import { PayMethodModal } from "./components/PayMethodModal";
 import { PremiumModal } from "./components/PremiumModal";
 import { BottomNav } from "./components/BottomNav";
 import { PullToRefresh } from "./components/PullToRefresh";
-import { Contact, Transaction, normalizeContactName } from "./types";
+import { Contact, Transaction, normalizeContactName, type CheckInResult } from "./types";
 import { useBookkeeping, useLatestPayments, usePaymentHistory } from "./hooks/useBookkeeping";
 import { useAutoSync, useRecentTransactions } from "./hooks/useAutoSync";
 import { ApiError, auth, contactsApi, transactionsApi } from "./lib/api";
@@ -202,6 +203,43 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   // Stays until the first contact is saved (onboardingMessage moves on), not just until Add Contact is tapped.
   const pulseAddContact = onboardingMessage === "contact" && onboarding.contactSeen;
   const pulseAddTransaction = onboardingMessage === "transaction" && onboarding.transactionSeen;
+  // Daily check-in (calendar beside the bell): one visit per local day, recorded on open and when the
+  // app comes back to the front on a new day. A milestone reached shows the celebration on Home.
+  const [checkIn, setCheckIn] = useState<CheckInResult | null>(null);
+  const [checkInReward, setCheckInReward] = useState<CheckInResult | null>(null);
+  const lastCheckInKey = useRef<string | null>(null);
+  useEffect(() => {
+    const userId = bk.user?.id;
+    if (!bk.sessionReady || !bk.isAuthenticated || isGuest || !userId) return;
+    const run = () => {
+      const today = localDateString();
+      const runKey = `${userId}|${today}`;
+      if (lastCheckInKey.current === runKey) return;
+      lastCheckInKey.current = runKey;
+      bk.checkIn(today)
+        .then((res) => {
+          setCheckIn(res);
+          if (res.earnedNow > 0) setCheckInReward(res);
+        })
+        .catch((err) => {
+          console.error("Daily check-in failed", err);
+          lastCheckInKey.current = null;
+        });
+    };
+    run();
+    const onVisible = () => { if (document.visibilityState === "visible") run(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(run, 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bk.sessionReady, bk.isAuthenticated, isGuest, bk.user?.id]);
+  useEffect(() => {
+    if (!bk.isAuthenticated) { setCheckIn(null); setCheckInReward(null); }
+  }, [bk.isAuthenticated]);
+
   // Bell's wallet message tapped: Settings opens straight on Profile with the wallet editor open.
   const [openWalletSettings, setOpenWalletSettings] = useState(false);
 
@@ -984,6 +1022,10 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           }}
           pulseAddContact={pulseAddContact}
           pulseAddTransaction={pulseAddTransaction}
+          checkIn={checkIn}
+          onGuestCalendar={() => setShowGuestModal(true)}
+          checkInReward={checkInReward}
+          onCloseCheckInReward={() => setCheckInReward(null)}
           onAddContactTapped={() => {
             if (pulseAddContact) updateOnboarding({ addContactTapped: true });
           }}

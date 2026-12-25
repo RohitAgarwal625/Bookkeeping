@@ -36,7 +36,7 @@ model User {
   walletAddressSaves Int        @default(0)
   // Automatic fetches that added at least one entry to the ledger (lifetime, never reset,
   // not even by a wallet change). At the limit (FREE_AUTOMATIC_FETCHES (5) + purchasedFetches
-  // + inAppPayments / 5)
+  // + inAppPayments / 5 + streakFetches)
   // the Automatic scan is closed. Auto Sync's own scans don't count.
   automaticFetches   Int        @default(0)
   // Automatic fetches bought with Pi (sum of the user's FetchPurchase.fetches); added to the limit.
@@ -44,6 +44,10 @@ model User {
   // In-app payments (Pay via contacts / QR) this user sent that were confirmed on the chain
   // (lifetime, never reset). Every PAYMENTS_PER_EARNED_FETCH (5) of them adds 1 Automatic fetch.
   inAppPayments      Int        @default(0)
+  // Automatic fetches earned with the monthly daily check-in (POST /api/users/me/check-in):
+  // 1 per CHECK_IN_MILESTONES (7, 14, 21, 28, 30) days visited in a calendar month. Never
+  // expire; added to the limit.
+  streakFetches      Int        @default(0)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   contacts        Contact[]
@@ -52,6 +56,7 @@ model User {
   sentIntents     PaymentIntent[] @relation("PaymentIntentSender")
   receivedIntents PaymentIntent[] @relation("PaymentIntentReceiver")
   fetchPurchases  FetchPurchase[]
+  checkIns        CheckIn[]
 
 }
 
@@ -169,4 +174,17 @@ model FetchPurchase {
   refundedAt      DateTime?
 
   @@index([userId, createdAt])
+}
+
+// One row per calendar day (in the user's own local time zone) the user opened the app
+// (POST /api/users/me/check-in). Days visited in a calendar month earn User.streakFetches.
+// No backfilling: a day before the user's latest check-in is never inserted.
+model CheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day       DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  @@unique([userId, day])
 }

@@ -34,9 +34,24 @@ export function findFetchPack(productId: unknown): FetchPack | undefined {
   return FETCH_PACKS.find((p) => p.productId === productId);
 }
 
-/** A user's total Automatic fetches: the free ones, every pack they bought and those earned with in-app payments. */
-export function automaticFetchLimit(user: { purchasedFetches: number; inAppPayments: number }): number {
-  return FREE_AUTOMATIC_FETCHES + user.purchasedFetches + earnedFetches(user);
+/**
+ * Daily check-in milestones: days visited in one calendar month (the user's local time zone).
+ * Each milestone reached adds 1 Automatic fetch (User.streakFetches), so up to 5 a month
+ * (4 in February).
+ */
+export const CHECK_IN_MILESTONES = [7, 14, 21, 28, 30] as const;
+
+/** Automatic fetches earned in a month with this many days visited (milestones reached). */
+export function streakFetchesForDays(days: number): number {
+  return CHECK_IN_MILESTONES.filter((m) => m <= days).length;
+}
+
+/**
+ * A user's total Automatic fetches: the free ones, every pack they bought, those earned with
+ * in-app payments and those earned with daily check-ins.
+ */
+export function automaticFetchLimit(user: { purchasedFetches: number; inAppPayments: number; streakFetches: number }): number {
+  return FREE_AUTOMATIC_FETCHES + user.purchasedFetches + earnedFetches(user) + user.streakFetches;
 }
 
 /** 403 AUTOMATIC_FETCH_LIMIT: the user has used all their automatic fetches. */

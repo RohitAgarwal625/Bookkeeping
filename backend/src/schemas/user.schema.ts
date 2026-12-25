@@ -38,3 +38,17 @@ export const updateWalletSchema = z.object({
 export const fetchPurchaseIdSchema = z.object({
   params: z.object({ id: z.string().min(1).max(100) }),
 });
+
+/** "YYYY-MM-DD" that names a real calendar date (no 2026-02-30). */
+const calendarDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Must be YYYY-MM-DD")
+  .refine((s) => {
+    const d = new Date(`${s}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+  }, "Must be a real calendar date");
+
+/** POST /api/users/me/check-in: today's date in the user's own local time zone. */
+export const checkInSchema = z.object({
+  body: z.object({ localDate: calendarDate }),
+});
