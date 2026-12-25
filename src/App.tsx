@@ -199,7 +199,8 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   const pulseHomeNav = onboardingMessage === "transaction"
     ? !onboarding.homeTappedAfterContact
     : onboardingActive && hasWalletAddress && !onboarding.homeTapped;
-  const pulseAddContact = onboardingMessage === "contact" && onboarding.contactSeen && !onboarding.addContactTapped;
+  // Stays until the first contact is saved (onboardingMessage moves on), not just until Add Contact is tapped.
+  const pulseAddContact = onboardingMessage === "contact" && onboarding.contactSeen;
   const pulseAddTransaction = onboardingMessage === "transaction" && onboarding.transactionSeen;
   // Bell's wallet message tapped: Settings opens straight on Profile with the wallet editor open.
   const [openWalletSettings, setOpenWalletSettings] = useState(false);

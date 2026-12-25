@@ -4,7 +4,7 @@
  *      address is saved; after the bell was opened once, the Settings tab ripples too.
  *   2. "contact": address saved. Home tab ripples until tapped; bell ripples + dot and shows the
  *      CONTACT message until the first contact is saved; once the bell was opened, Add Contact
- *      ripples until tapped.
+ *      ripples until the first contact is saved.
  *   3. "transaction": first contact saved, no entry yet. Home tab ripples again until tapped; bell
  *      ripples + dot and shows the TRANSACTION message until the first transaction or payment;
  *      once the bell was opened, Add Transaction and the Pay button ripple until then.
@@ -23,7 +23,7 @@ export interface OnboardingProgress {
   homeTapped: boolean;
   /** The bell was opened while the contact message showed (starts the Add Contact ripple). */
   contactSeen: boolean;
-  /** Add Contact on Home was tapped (stops its ripple). */
+  /** Add Contact on Home was tapped (kept for older saved progress; the ripple now stays until a contact is saved). */
   addContactTapped: boolean;
   /** The Home tab was tapped after the first contact was saved (stops the second Home-tab ripple). */
   homeTappedAfterContact: boolean;
