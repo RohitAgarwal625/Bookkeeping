@@ -131,6 +131,11 @@ export function Settings({
   const [copied, setCopied] = useState(false);
   const [activeSubScreen, setActiveSubScreen] = useState<ActiveSubScreen>(null);
 
+  // Landing on Settings always starts at the top (the browser otherwise keeps the previous screen's scroll).
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   // Edit Profile state
   // The backend default "Pioneer User" means the user never set one: fall back to the Pi username.
   const resolvedDisplayName = savedDisplayName && savedDisplayName !== "Pioneer User" ? savedDisplayName : initialUserName;
