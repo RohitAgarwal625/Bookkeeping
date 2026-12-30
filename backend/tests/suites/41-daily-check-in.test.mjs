@@ -1,10 +1,10 @@
-// Monthly daily check-in: 1 check-in per local calendar day; 7, 14, 21, 28 and 30 days visited
+// Monthly daily check-in: 1 check-in per local calendar day; 7, 14, 21, 28 days and the whole month visited
 // in a month each earn 1 Automatic fetch (User.streakFetches, added to the limit).
 import { createRequire } from "node:module";
 import { check } from "../lib/harness.mjs";
 
 const require = createRequire(import.meta.url);
-const { streakFetchesForDays } = require("../../dist/lib/limits.js");
+const { streakFetchesForDays, checkInMilestones } = require("../../dist/lib/limits.js");
 
 export const title = "Daily check-in: days visited per month earn Automatic fetches (7/14/21/28/30)";
 
@@ -31,9 +31,16 @@ export default async function run({ api, db }) {
   /** Seed check-ins directly for these days of this month. */
   const seed = (u, days) => db.checkIn.createMany({ data: days.map((d) => ({ userId: u.id, day: dbDay(dayOf(d)) })) });
 
-  // Milestone math (30 days -> 5 total, February max 4).
-  check("milestone math: 0,6->0; 7->1; 13->1; 14->2; 21->3; 28->4; 29->4; 30->5; 31->5",
-    [0, 6, 7, 13, 14, 21, 28, 29, 30, 31].map(streakFetchesForDays).join() === "0,0,1,1,2,3,4,4,5,5");
+  // Milestone math (the whole month -> 5 total, a 28-day February max 4).
+  const math = (dim) => [0, 6, 7, 13, 14, 21, 28, 29, 30, 31].filter((d) => d <= dim).map((d) => streakFetchesForDays(d, dim)).join();
+  check("milestone math, 31-day month: 0,6->0; 7->1; 13->1; 14->2; 21->3; 28->4; 29->4; 30->4; 31->5",
+    math(31) === "0,0,1,1,2,3,4,4,4,5", math(31));
+  check("milestone math, 30-day month: 29->4; 30->5", math(30) === "0,0,1,1,2,3,4,4,5", math(30));
+  check("milestone math, leap February (29): 28->4; 29->5", math(29) === "0,0,1,1,2,3,4,5", math(29));
+  check("milestone math, February (28): 28->4 (max 4)", math(28) === "0,0,1,1,2,3,4", math(28));
+  check("milestones list: 31 -> 7,14,21,28,31; 30 -> ...,30; 28 -> 7,14,21,28",
+    checkInMilestones(31).join() === "7,14,21,28,31" && checkInMilestones(30).join() === "7,14,21,28,30" &&
+      checkInMilestones(28).join() === "7,14,21,28");
 
   // Auth required.
   const noAuth = await call("POST", "/api/users/me/check-in", { body: { localDate: today } });
@@ -48,7 +55,7 @@ export default async function run({ api, db }) {
     first.status === 200 && JSON.stringify(b.days) === JSON.stringify([dom]) && b.daysVisited === 1 && b.earnedNow === 0 && b.earnedThisMonth === 0,
     JSON.stringify(b));
   check("response: month, daysInMonth, milestones, nextMilestone 7, user",
-    b.month === today.slice(0, 7) && b.daysInMonth === daysInMonth && JSON.stringify(b.milestones) === "[7,14,21,28,30]" &&
+    b.month === today.slice(0, 7) && b.daysInMonth === daysInMonth && JSON.stringify(b.milestones) === JSON.stringify(checkInMilestones(daysInMonth)) &&
       b.nextMilestone === 7 && b.user?.id === ann.id && b.user.streakFetches === 0,
     JSON.stringify(b));
   check("one CheckIn row stored", (await db.checkIn.count({ where: { userId: ann.id } })) === 1);
@@ -117,20 +124,24 @@ export default async function run({ api, db }) {
 
   // As many days as this month allows so far: all earlier days seeded, then today.
   const eve = await user("eve");
-  const earlier = Math.min(dom - 1, 29);
+  const earlier = dom - 1;
   // Earlier months' milestones were already paid; give eve the total for the earlier days.
   await seed(eve, Array.from({ length: earlier }, (_, i) => dom - earlier + i));
-  await db.user.update({ where: { id: eve.id }, data: { streakFetches: streakFetchesForDays(earlier) } });
+  await db.user.update({ where: { id: eve.id }, data: { streakFetches: streakFetchesForDays(earlier, daysInMonth) } });
   const full = await checkIn(eve, today);
   const visited = earlier + 1;
-  check(`${visited} days visited -> earnedThisMonth ${streakFetchesForDays(visited)}, streakFetches matches`,
-    full.status === 200 && full.body.daysVisited === visited && full.body.earnedThisMonth === streakFetchesForDays(visited) &&
-      full.body.earnedNow === streakFetchesForDays(visited) - streakFetchesForDays(earlier) &&
-      full.body.user.streakFetches === streakFetchesForDays(visited),
+  check(`${visited} days visited -> earnedThisMonth ${streakFetchesForDays(visited, daysInMonth)}, streakFetches matches`,
+    full.status === 200 && full.body.daysVisited === visited && full.body.earnedThisMonth === streakFetchesForDays(visited, daysInMonth) &&
+      full.body.earnedNow === streakFetchesForDays(visited, daysInMonth) - streakFetchesForDays(earlier, daysInMonth) &&
+      full.body.user.streakFetches === streakFetchesForDays(visited, daysInMonth),
     JSON.stringify(full.body));
-  if (visited === 30) {
-    check("30 days visited -> 5 fetches this month, nextMilestone null",
-      full.body.earnedThisMonth === 5 && full.body.nextMilestone === null, JSON.stringify(full.body));
+  if (visited === daysInMonth) {
+    check(`whole month (${daysInMonth} days) visited -> ${checkInMilestones(daysInMonth).length} fetches this month, nextMilestone null`,
+      full.body.earnedThisMonth === checkInMilestones(daysInMonth).length && full.body.nextMilestone === null, JSON.stringify(full.body));
+  }
+  if (daysInMonth === 31 && visited === 30) {
+    check("31-day month: day 30 -> 4 fetches, nextMilestone 31",
+      full.body.earnedThisMonth === 4 && full.body.nextMilestone === 31, JSON.stringify(full.body));
   }
 
   // GET: the month's calendar without checking in (the app shows it before the user taps today).
@@ -164,7 +175,6 @@ export default async function run({ api, db }) {
   const getFuture = await getCal(gil, ymd(now + 2 * DAY_MS));
   check("GET date 2 days ahead -> 400 INVALID_CHECK_IN_DATE", getFuture.status === 400 && getFuture.body.error === "INVALID_CHECK_IN_DATE", JSON.stringify(getFuture.body));
 
-  // 30 days in a month (any month): 29 seeded, the 30th checked in, when today is day 30 or 31.
-  // Otherwise the math above covers 30 -> 5.
-  if (dom < 30) console.log(`    (30-day endpoint check needs day 30/31; covered by the milestone math)`);
+  // The whole month: checked when today is the last day of the month; otherwise the math above covers it.
+  if (dom < daysInMonth) console.log(`    (whole-month endpoint check needs the last day of the month; covered by the milestone math)`);
 }

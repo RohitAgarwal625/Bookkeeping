@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { CheckInResult } from "../types";
 
-const MILESTONES_FALLBACK = [7, 14, 21, 28, 30];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -31,7 +30,8 @@ export function CheckInCalendarDialog({ data, onCheckInToday, onClose }: CheckIn
   const isCurrentMonth = todayStr.startsWith(`${year}-${String(month).padStart(2, "0")}`);
   const today = isCurrentMonth ? now.getDate() : 0;
   const checked = new Set(data?.days ?? []);
-  const milestones = (data?.milestones ?? MILESTONES_FALLBACK).filter((m) => m <= daysInMonth);
+  // 7, 14, 21, 28 and the whole month (the server's list once loaded).
+  const milestones = data?.milestones ?? (daysInMonth > 28 ? [7, 14, 21, 28, daysInMonth] : [7, 14, 21, 28]);
   const daysVisited = data?.daysVisited ?? 0;
   // Today waits for a tap (bounces and glows) once the month has loaded and today isn't checked yet.
   const canTapToday = !!data && today > 0 && !checked.has(today) && !checkingIn && !!onCheckInToday;
@@ -100,10 +100,9 @@ export function CheckInCalendarDialog({ data, onCheckInToday, onClose }: CheckIn
                 } ${isMissed ? "opacity-40" : ""}`;
                 const content = (
                   <>
-                    <span className={`text-[10px] leading-none ${isChecked ? "absolute top-1 left-1.5 text-[#E2725B] dark:text-[#FF6A00]" : "text-xs font-medium text-gray-700 dark:text-foreground"}`}>
+                    <span className={`text-xs leading-none ${isChecked ? "font-bold text-[#E2725B] dark:text-[#FF6A00]" : "font-medium text-gray-700 dark:text-foreground"}`}>
                       {day}
                     </span>
-                    {isChecked && <Check className="w-5 h-5 mt-1 text-[#E2725B] dark:text-[#FF6A00]" strokeWidth={3} />}
                   </>
                 );
                 // Today, not checked in yet: a grey box like the upcoming days that bounces and glows until tapped.
@@ -138,8 +137,8 @@ export function CheckInCalendarDialog({ data, onCheckInToday, onClose }: CheckIn
                     }`}
                   >
                     <span className={`text-xs font-semibold ${reached ? "text-[#E2725B] dark:text-[#FF6A00]" : "text-gray-700 dark:text-foreground"}`}>{m} days</span>
-                    <span className="text-[10px] text-gray-500 dark:text-muted-foreground flex items-center gap-0.5">
-                      {reached && <Check className="w-3 h-3 text-[#E2725B] dark:text-[#FF6A00]" strokeWidth={3} />}+1 fetch
+                    <span className={`text-[10px] ${reached ? "font-bold text-[#E2725B] dark:text-[#FF6A00]" : "text-gray-500 dark:text-muted-foreground"}`}>
+                      +1 fetch
                     </span>
                   </div>
                 );

@@ -22,7 +22,7 @@ router.put(
 router.post("/me/automatic-fetches", sessionAuth, writeLimiter, countAutomaticFetch);
 
 // Authenticated: daily check-in (once per local calendar day); days visited in a month earn
-// Automatic fetches at the CHECK_IN_MILESTONES.
+// Automatic fetches at 7, 14, 21, 28 days and the whole month (checkInMilestones).
 router.post("/me/check-in", sessionAuth, writeLimiter, validate(checkInSchema), checkIn);
 // Authenticated: this month's calendar without checking in (shown before the user taps today).
 router.get("/me/check-in", sessionAuth, readLimiter, validate(getCheckInSchema), getCheckIn);

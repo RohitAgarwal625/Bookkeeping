@@ -42,7 +42,7 @@ export interface User {
 
 /**
  * POST /api/users/me/check-in { localDate: "YYYY-MM-DD" } (today in the user's own time zone).
- * Days visited in a calendar month earn 1 Automatic fetch at each milestone (7, 14, 21, 28, 30).
+ * Days visited in a calendar month earn 1 Automatic fetch at each milestone (7, 14, 21, 28 and the whole month: 29, 30 or 31).
  */
 export interface CheckInResult {
   /** "YYYY-MM" of localDate. */

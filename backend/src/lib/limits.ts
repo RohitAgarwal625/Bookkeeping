@@ -35,15 +35,18 @@ export function findFetchPack(productId: unknown): FetchPack | undefined {
 }
 
 /**
- * Daily check-in milestones: days visited in one calendar month (the user's local time zone).
- * Each milestone reached adds 1 Automatic fetch (User.streakFetches), so up to 5 a month
- * (4 in February).
+ * Daily check-in milestones of a month with daysInMonth days: days visited in that calendar month
+ * (the user's local time zone). 7, 14, 21, 28 and the whole month (29, 30 or 31 days; a 28-day
+ * February has only the four). Each milestone reached adds 1 Automatic fetch (User.streakFetches),
+ * so up to 5 a month (4 in a 28-day February).
  */
-export const CHECK_IN_MILESTONES = [7, 14, 21, 28, 30] as const;
+export function checkInMilestones(daysInMonth: number): number[] {
+  return daysInMonth > 28 ? [7, 14, 21, 28, daysInMonth] : [7, 14, 21, 28];
+}
 
-/** Automatic fetches earned in a month with this many days visited (milestones reached). */
-export function streakFetchesForDays(days: number): number {
-  return CHECK_IN_MILESTONES.filter((m) => m <= days).length;
+/** Automatic fetches earned in a month of daysInMonth days with this many days visited (milestones reached). */
+export function streakFetchesForDays(days: number, daysInMonth: number): number {
+  return checkInMilestones(daysInMonth).filter((m) => m <= days).length;
 }
 
 /**

@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { serializeFetchPurchase, serializeUser } from "../lib/serializers";
-import { automaticFetchLimit, CHECK_IN_MILESTONES, FETCH_PACKS, FREE_AUTOMATIC_FETCHES, PAYMENTS_PER_EARNED_FETCH, sendAutomaticFetchLimitReached, streakFetchesForDays } from "../lib/limits";
+import { automaticFetchLimit, checkInMilestones, FETCH_PACKS, FREE_AUTOMATIC_FETCHES, PAYMENTS_PER_EARNED_FETCH, sendAutomaticFetchLimitReached, streakFetchesForDays } from "../lib/limits";
 import { config } from "../lib/config";
 import { ledgerLockKey, normalizeAddress } from "../lib/paymentIntents";
 import { lockKeys, LOCKED_TX_OPTIONS } from "./transactions.controller";
@@ -385,10 +385,10 @@ function checkInBody(localDate: string, daysInMonth: number, days: number[], ear
     daysInMonth,
     days,
     daysVisited,
-    earnedThisMonth: streakFetchesForDays(daysVisited),
+    earnedThisMonth: streakFetchesForDays(daysVisited, daysInMonth),
     earnedNow,
-    nextMilestone: CHECK_IN_MILESTONES.find((m) => m > daysVisited && m <= daysInMonth) ?? null,
-    milestones: [...CHECK_IN_MILESTONES],
+    nextMilestone: checkInMilestones(daysInMonth).find((m) => m > daysVisited) ?? null,
+    milestones: checkInMilestones(daysInMonth),
     user: serializeUser(user),
   };
 }
@@ -426,7 +426,8 @@ export async function getCheckIn(
  * POST /api/users/me/check-in  { localDate: "YYYY-MM-DD" }
  * The app calls it when the user taps today in the calendar box, with today's date in the user's own time zone. Records one
  * CheckIn per day; the distinct days visited in that calendar month earn Automatic fetches at
- * CHECK_IN_MILESTONES (1 each, added to User.streakFetches, never expire).
+ * checkInMilestones(daysInMonth): 7, 14, 21, 28 and the whole month (1 each, added to
+ * User.streakFetches, never expire).
  * - localDate must be "today" somewhere on Earth right now (UTC-12 .. UTC+14), else 400
  *   INVALID_CHECK_IN_DATE.
  * - A day before the user's latest check-in is not inserted (no backfilling, e.g. after a time
@@ -456,7 +457,7 @@ export async function checkIn(
         const inserted = await tx.checkIn.createMany({ data: [{ userId, day }], skipDuplicates: true });
         if (inserted.count === 1) {
           const count = await tx.checkIn.count({ where: { userId, day: { gte: monthStart, lt: nextMonthStart } } });
-          earnedNow = streakFetchesForDays(count) - streakFetchesForDays(count - 1);
+          earnedNow = streakFetchesForDays(count, daysInMonth) - streakFetchesForDays(count - 1, daysInMonth);
           if (earnedNow > 0) {
             await tx.user.update({ where: { id: userId }, data: { streakFetches: { increment: earnedNow } } });
           }
