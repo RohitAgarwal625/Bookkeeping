@@ -95,15 +95,15 @@ export function CheckInCalendarDialog({ data, onCheckInToday, onClose }: CheckIn
                 const isMissed = !isChecked && isCurrentMonth && day < today;
                 const boxClass = `relative aspect-square rounded-xl border flex flex-col items-center justify-center ${
                   isChecked
-                    ? "border-[#E2725B] dark:border-[#FF6A00] bg-[#E2725B] dark:bg-[#FF6A00]"
+                    ? "border-[#E2725B]/60 dark:border-[#FF6A00]/60 bg-[#E2725B]/10 dark:bg-[#FF6A00]/10"
                     : "border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary"
                 } ${isMissed ? "opacity-40" : ""}`;
                 const content = (
                   <>
-                    <span className={`text-[10px] leading-none ${isChecked ? "absolute top-1 left-1.5 text-white" : "text-xs font-medium text-gray-700 dark:text-foreground"}`}>
+                    <span className={`text-[10px] leading-none ${isChecked ? "absolute top-1 left-1.5 text-[#E2725B] dark:text-[#FF6A00]" : "text-xs font-medium text-gray-700 dark:text-foreground"}`}>
                       {day}
                     </span>
-                    {isChecked && <Check className="w-5 h-5 mt-1 text-white" strokeWidth={3} />}
+                    {isChecked && <Check className="w-5 h-5 mt-1 text-[#E2725B] dark:text-[#FF6A00]" strokeWidth={3} />}
                   </>
                 );
                 // Today, not checked in yet: a grey box like the upcoming days that bounces and glows until tapped.
@@ -134,12 +134,12 @@ export function CheckInCalendarDialog({ data, onCheckInToday, onClose }: CheckIn
                   <div
                     key={m}
                     className={`flex-1 rounded-xl border py-1.5 flex flex-col items-center ${
-                      reached ? "border-[#E2725B] dark:border-[#FF6A00] bg-[#E2725B] dark:bg-[#FF6A00]" : "border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary"
+                      reached ? "border-[#E2725B]/60 dark:border-[#FF6A00]/60 bg-[#E2725B]/10 dark:bg-[#FF6A00]/10" : "border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary"
                     }`}
                   >
-                    <span className={`text-xs font-semibold ${reached ? "text-white" : "text-gray-700 dark:text-foreground"}`}>{m} days</span>
-                    <span className={`text-[10px] flex items-center gap-0.5 ${reached ? "text-white" : "text-gray-500 dark:text-muted-foreground"}`}>
-                      {reached && <Check className="w-3 h-3 text-white" strokeWidth={3} />}+1 fetch
+                    <span className={`text-xs font-semibold ${reached ? "text-[#E2725B] dark:text-[#FF6A00]" : "text-gray-700 dark:text-foreground"}`}>{m} days</span>
+                    <span className="text-[10px] text-gray-500 dark:text-muted-foreground flex items-center gap-0.5">
+                      {reached && <Check className="w-3 h-3 text-[#E2725B] dark:text-[#FF6A00]" strokeWidth={3} />}+1 fetch
                     </span>
                   </div>
                 );
