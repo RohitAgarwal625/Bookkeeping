@@ -2,7 +2,7 @@ import { Bell, ArrowDownLeft, ArrowUpRight, CalendarDays } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { BalanceCard } from "./BalanceCard";
 import { BalancePressLogo } from "./BalancePressLogo";
-import { CheckInCalendarDialog, CheckInRewardDialog } from "./CheckInCalendar";
+import { CheckInCalendarDialog, CheckInLockedDialog, CheckInRewardDialog } from "./CheckInCalendar";
 import { CheckInResult, Contact, PaymentHistoryItem, Transaction, getInitials } from "../types";
 import type { OnboardingMessage } from "../lib/onboarding";
 import { formatPiAmount } from "../lib/piAmount";
@@ -48,6 +48,8 @@ interface DashboardProps {
   checkIn?: CheckInResult | null;
   /** Guests tap the calendar icon: show the sign-in prompt. */
   onGuestCalendar?: () => void;
+  /** Onboarding steps are left: the calendar icon shows a message instead of the calendar. */
+  checkInLocked?: boolean;
   /** A check-in that just reached a milestone: the celebration shows while set. */
   checkInReward?: CheckInResult | null;
   /** The user tapped today in the calendar: records the check-in; resolves false when it failed. */
@@ -113,12 +115,14 @@ export function Dashboard({
   pulseAddTransaction = false,
   checkIn = null,
   onGuestCalendar,
+  checkInLocked = false,
   checkInReward = null,
   onCheckInToday,
   onCloseCheckInReward,
 }: DashboardProps) {
   const [showBell, setShowBell] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
+  const [showCheckInLocked, setShowCheckInLocked] = useState(false);
   const [bellRead, setBellRead] = useState(false);
   // First-steps message shown in the open dropdown, fixed for as long as it stays open.
   const [openedOnboardingMessage, setOpenedOnboardingMessage] = useState<OnboardingMessage>(null);
@@ -268,7 +272,7 @@ export function Dashboard({
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => { if (isGuest) { onGuestCalendar?.(); return; } setShowBell(false); setShowCalendar(true); }}
+            onClick={() => { if (isGuest) { onGuestCalendar?.(); return; } setShowBell(false); if (checkInLocked) { setShowCheckInLocked(true); return; } setShowCalendar(true); }}
             aria-label="Daily check-in calendar"
             className="p-2 hover:bg-gray-100 dark:hover:bg-secondary rounded-full transition-colors relative left-3 flex items-center justify-center"
             style={{ minWidth: "44px", minHeight: "44px" }}
@@ -454,6 +458,7 @@ export function Dashboard({
       </div>
 
       {showCalendar && <CheckInCalendarDialog data={checkIn} onCheckInToday={onCheckInToday} onClose={() => setShowCalendar(false)} />}
+      {showCheckInLocked && <CheckInLockedDialog onClose={() => setShowCheckInLocked(false)} />}
       {checkInReward && <CheckInRewardDialog result={checkInReward} onClose={() => onCloseCheckInReward?.()} />}
     </div>
   );

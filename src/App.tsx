@@ -1036,6 +1036,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           checkIn={checkIn}
           onCheckInToday={handleCheckInToday}
           onGuestCalendar={() => setShowGuestModal(true)}
+          checkInLocked={onboardingMessage !== null}
           checkInReward={checkInReward}
           onCloseCheckInReward={() => setCheckInReward(null)}
           onAddContactTapped={() => {

@@ -195,3 +195,38 @@ export function CheckInRewardDialog({ result, onClose }: CheckInRewardDialogProp
     </div>
   );
 }
+
+interface CheckInLockedDialogProps {
+  onClose: () => void;
+}
+
+/** Shown instead of the calendar while a brand-new account still has first steps (onboarding) left. */
+export function CheckInLockedDialog({ onClose }: CheckInLockedDialogProps) {
+  return (
+    <div className="fixed inset-0 z-50 backdrop-blur-sm bg-black/40 flex items-center justify-center px-6" onClick={onClose}>
+      <style>{`@keyframes modal-pop { 0% { transform: scale(0.82); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }`}</style>
+      <div
+        className="relative w-full max-w-[360px]"
+        onClick={(e) => e.stopPropagation()}
+        style={{ animation: "modal-pop 0.3s cubic-bezier(0.34,1.56,0.64,1) both" }}
+      >
+        <div
+          className="bg-white dark:bg-card rounded-2xl w-full px-6 pt-6 pb-5 text-center"
+          style={{ boxShadow: "0 0 0 1.5px rgba(255,255,255,0.95), 0 0 28px 6px rgba(255,255,255,0.5), 0 8px 32px rgba(0,0,0,0.2)" }}
+        >
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground">Daily Check-in</h3>
+          <p className="mt-2 text-sm text-gray-700 dark:text-foreground leading-relaxed">
+            Complete all the on-boarding steps to start your daily check-in streaks!
+          </p>
+          <button
+            onClick={onClose}
+            className="mt-5 w-full h-11 rounded-full text-white text-sm font-semibold shadow-md"
+            style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
+          >
+            Okay
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
