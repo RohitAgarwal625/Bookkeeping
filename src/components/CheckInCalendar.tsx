@@ -144,7 +144,7 @@ export function CheckInCalendarDialog({ data, onCheckInToday, onClose }: CheckIn
                 );
               })}
             </div>
-            <p className="mt-3 text-xs text-center text-gray-500 dark:text-muted-foreground">Non-Consecutive Check-ins</p>
+            <p className="mt-3 text-xs text-center text-gray-500 dark:text-muted-foreground">Non-Consecutive Streaks</p>
           </div>
         </div>
       </div>
