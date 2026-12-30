@@ -52,3 +52,8 @@ const calendarDate = z
 export const checkInSchema = z.object({
   body: z.object({ localDate: calendarDate }),
 });
+
+/** GET /api/users/me/check-in?localDate=: the calendar of today's month, without checking in. */
+export const getCheckInSchema = z.object({
+  query: z.object({ localDate: calendarDate }),
+});

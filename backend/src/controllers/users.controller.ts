@@ -351,8 +351,80 @@ function utcDateString(d: Date): string {
 }
 
 /**
+ * The check-in date must be "today" somewhere on Earth right now (UTC-12 .. UTC+14). Returns the
+ * month bounds of that date, or null (the caller answers 400 INVALID_CHECK_IN_DATE).
+ */
+function checkInMonth(localDate: string) {
+  const now = Date.now();
+  const earliest = utcDateString(new Date(now - 12 * HOUR_MS));
+  const latest = utcDateString(new Date(now + 14 * HOUR_MS));
+  if (localDate < earliest || localDate > latest) return null;
+  const day = new Date(`${localDate}T00:00:00Z`);
+  const year = day.getUTCFullYear();
+  const monthIndex = day.getUTCMonth();
+  return {
+    day,
+    monthStart: new Date(Date.UTC(year, monthIndex, 1)),
+    nextMonthStart: new Date(Date.UTC(year, monthIndex + 1, 1)),
+    daysInMonth: new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate(),
+  };
+}
+
+function invalidCheckInDate(res: Response): void {
+  res.status(400).json({
+    error: "INVALID_CHECK_IN_DATE",
+    message: "The check-in date must be today's date in your time zone.",
+  });
+}
+
+/** The check-in response body: the month's calendar for localDate. */
+function checkInBody(localDate: string, daysInMonth: number, days: number[], earnedNow: number, user: Parameters<typeof serializeUser>[0]) {
+  const daysVisited = days.length;
+  return {
+    month: localDate.slice(0, 7),
+    daysInMonth,
+    days,
+    daysVisited,
+    earnedThisMonth: streakFetchesForDays(daysVisited),
+    earnedNow,
+    nextMilestone: CHECK_IN_MILESTONES.find((m) => m > daysVisited && m <= daysInMonth) ?? null,
+    milestones: [...CHECK_IN_MILESTONES],
+    user: serializeUser(user),
+  };
+}
+
+/**
+ * GET /api/users/me/check-in?localDate=YYYY-MM-DD
+ * Read-only: the calendar of localDate's month (the calendar box shows it before the user taps
+ * today to check in). Same date rule and 200 shape as POST, earnedNow always 0; records nothing.
+ */
+export async function getCheckIn(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = req.user!.id;
+    const localDate = String(req.query.localDate);
+    const m = checkInMonth(localDate);
+    if (!m) { invalidCheckInDate(res); return; }
+    const [rows, user] = await Promise.all([
+      prisma.checkIn.findMany({
+        where: { userId, day: { gte: m.monthStart, lt: m.nextMonthStart } },
+        orderBy: { day: "asc" },
+        select: { day: true },
+      }),
+      prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+    ]);
+    res.status(200).json(checkInBody(localDate, m.daysInMonth, rows.map((r) => r.day.getUTCDate()), 0, user));
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
  * POST /api/users/me/check-in  { localDate: "YYYY-MM-DD" }
- * The app calls it when it opens, with today's date in the user's own time zone. Records one
+ * The app calls it when the user taps today in the calendar box, with today's date in the user's own time zone. Records one
  * CheckIn per day; the distinct days visited in that calendar month earn Automatic fetches at
  * CHECK_IN_MILESTONES (1 each, added to User.streakFetches, never expire).
  * - localDate must be "today" somewhere on Earth right now (UTC-12 .. UTC+14), else 400
@@ -371,23 +443,9 @@ export async function checkIn(
   try {
     const userId = req.user!.id;
     const localDate: string = req.body.localDate;
-    const now = Date.now();
-    const earliest = utcDateString(new Date(now - 12 * HOUR_MS));
-    const latest = utcDateString(new Date(now + 14 * HOUR_MS));
-    if (localDate < earliest || localDate > latest) {
-      res.status(400).json({
-        error: "INVALID_CHECK_IN_DATE",
-        message: "The check-in date must be today's date in your time zone.",
-      });
-      return;
-    }
-
-    const day = new Date(`${localDate}T00:00:00Z`);
-    const year = day.getUTCFullYear();
-    const monthIndex = day.getUTCMonth();
-    const monthStart = new Date(Date.UTC(year, monthIndex, 1));
-    const nextMonthStart = new Date(Date.UTC(year, monthIndex + 1, 1));
-    const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+    const m = checkInMonth(localDate);
+    if (!m) { invalidCheckInDate(res); return; }
+    const { day, monthStart, nextMonthStart, daysInMonth } = m;
 
     const result = await prisma.$transaction(async (tx) => {
       // Serializes check-ins of one user, so a milestone is never counted twice.
@@ -413,18 +471,7 @@ export async function checkIn(
       return { earnedNow, days: rows.map((r) => r.day.getUTCDate()), user };
     });
 
-    const daysVisited = result.days.length;
-    res.status(200).json({
-      month: localDate.slice(0, 7),
-      daysInMonth,
-      days: result.days,
-      daysVisited,
-      earnedThisMonth: streakFetchesForDays(daysVisited),
-      earnedNow: result.earnedNow,
-      nextMilestone: CHECK_IN_MILESTONES.find((m) => m > daysVisited && m <= daysInMonth) ?? null,
-      milestones: [...CHECK_IN_MILESTONES],
-      user: serializeUser(result.user),
-    });
+    res.status(200).json(checkInBody(localDate, daysInMonth, result.days, result.earnedNow, result.user));
   } catch (err) {
     next(err);
   }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Check, X } from "lucide-react";
 import type { CheckInResult } from "../types";
 
@@ -14,11 +15,14 @@ export function localDateString(d: Date = new Date()): string {
 interface CheckInCalendarDialogProps {
   /** This month's check-ins; null while loading or when it failed. */
   data: CheckInResult | null;
+  /** The user tapped today's box: records the check-in; resolves false when it failed. */
+  onCheckInToday?: () => Promise<boolean>;
   onClose: () => void;
 }
 
-/** Home calendar box: this calendar month's days, ticked on the days the user opened the app. */
-export function CheckInCalendarDialog({ data, onClose }: CheckInCalendarDialogProps) {
+/** Home calendar box: this calendar month's days, filled on the days the user checked in (tapped today). */
+export function CheckInCalendarDialog({ data, onCheckInToday, onClose }: CheckInCalendarDialogProps) {
+  const [checkingIn, setCheckingIn] = useState(false);
   const now = new Date();
   const [year, month] = data ? data.month.split("-").map(Number) : [now.getFullYear(), now.getMonth() + 1];
   const daysInMonth = data?.daysInMonth ?? new Date(year, month, 0).getDate();
@@ -29,12 +33,20 @@ export function CheckInCalendarDialog({ data, onClose }: CheckInCalendarDialogPr
   const checked = new Set(data?.days ?? []);
   const milestones = (data?.milestones ?? MILESTONES_FALLBACK).filter((m) => m <= daysInMonth);
   const daysVisited = data?.daysVisited ?? 0;
-  const earned = data?.earnedThisMonth ?? 0;
+  // Today waits for a tap (bounces and glows) once the month has loaded and today isn't checked yet.
+  const canTapToday = !!data && today > 0 && !checked.has(today) && !checkingIn && !!onCheckInToday;
+  const tapToday = async () => {
+    if (!canTapToday) return;
+    setCheckingIn(true);
+    await onCheckInToday!();
+    setCheckingIn(false);
+  };
 
   // Same box as Add Contact / Add Transaction: closes only with the X.
   return (
     <div className="fixed inset-0 z-50 backdrop-blur-sm bg-black/40 flex items-center justify-center px-6">
-      <style>{`@keyframes modal-pop { 0% { transform: scale(0.82); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }`}</style>
+      <style>{`@keyframes modal-pop { 0% { transform: scale(0.82); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes today-tap { 0%,100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 rgba(226,114,91,0); } 50% { transform: translateY(-3px) scale(1.06); box-shadow: 0 0 10px 3px var(--tap-glow); } }`}</style>
       <div
         className="relative w-full max-w-[420px]"
         onClick={(e) => e.stopPropagation()}
@@ -57,9 +69,6 @@ export function CheckInCalendarDialog({ data, onClose }: CheckInCalendarDialogPr
             <h3 className="font-semibold text-gray-900 dark:text-foreground">Daily Check-in</h3>
           </div>
           <div className="h-px bg-gray-100 dark:bg-border mx-5 mt-3 mb-2" />
-          <p className="text-xs text-gray-500 dark:text-muted-foreground text-center px-5">
-            Open the app on any {milestones.join(", ").replace(/, (\d+)$/, " & $1")} days this month to earn free fetches!
-          </p>
 
           <div className="px-5 pt-4 pb-5">
             {/* Month + progress */}
@@ -82,21 +91,36 @@ export function CheckInCalendarDialog({ data, onClose }: CheckInCalendarDialogPr
               {Array.from({ length: firstWeekday }).map((_, i) => <div key={`blank-${i}`} />)}
               {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
                 const isChecked = checked.has(day);
-                const isToday = day === today;
+                const isTapTarget = day === today && canTapToday;
                 const isMissed = !isChecked && isCurrentMonth && day < today;
-                return (
-                  <div
-                    key={day}
-                    className={`relative aspect-square rounded-xl border flex flex-col items-center justify-center ${
-                      isToday
-                        ? "border-[#592C16] dark:border-[#8A532B] bg-[#F5EDE6] dark:bg-[#592C16]/30"
-                        : "border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary"
-                    } ${isMissed ? "opacity-40" : ""}`}
-                  >
-                    <span className={`text-[10px] leading-none ${isChecked ? "absolute top-1 left-1.5 text-gray-500 dark:text-muted-foreground" : "text-xs font-medium text-gray-700 dark:text-foreground"}`}>
+                const boxClass = `relative aspect-square rounded-xl border flex flex-col items-center justify-center ${
+                  isChecked
+                    ? "border-[#E2725B] dark:border-[#FF6A00] bg-[#E2725B] dark:bg-[#FF6A00]"
+                    : "border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary"
+                } ${isMissed ? "opacity-40" : ""}`;
+                const content = (
+                  <>
+                    <span className={`text-[10px] leading-none ${isChecked ? "absolute top-1 left-1.5 text-white" : "text-xs font-medium text-gray-700 dark:text-foreground"}`}>
                       {day}
                     </span>
-                    {isChecked && <Check className="w-5 h-5 mt-1 text-[#E2725B] dark:text-[#FF6A00]" strokeWidth={3} />}
+                    {isChecked && <Check className="w-5 h-5 mt-1 text-white" strokeWidth={3} />}
+                  </>
+                );
+                // Today, not checked in yet: a grey box like the upcoming days that bounces and glows until tapped.
+                return isTapTarget ? (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={tapToday}
+                    aria-label={`Check in for today, ${day}`}
+                    className={`${boxClass} cursor-pointer [--tap-glow:rgba(226,114,91,0.55)] dark:[--tap-glow:rgba(255,106,0,0.6)]`}
+                    style={{ animation: "today-tap 1.1s ease-in-out infinite" }}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <div key={day} className={`${boxClass} ${day === today && checkingIn ? "opacity-60" : ""}`}>
+                    {content}
                   </div>
                 );
               })}
@@ -110,24 +134,18 @@ export function CheckInCalendarDialog({ data, onClose }: CheckInCalendarDialogPr
                   <div
                     key={m}
                     className={`flex-1 rounded-xl border py-1.5 flex flex-col items-center ${
-                      reached ? "border-[#E2725B]/60 dark:border-[#FF6A00]/60 bg-[#E2725B]/10 dark:bg-[#FF6A00]/10" : "border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary"
+                      reached ? "border-[#E2725B] dark:border-[#FF6A00] bg-[#E2725B] dark:bg-[#FF6A00]" : "border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary"
                     }`}
                   >
-                    <span className={`text-xs font-semibold ${reached ? "text-[#E2725B] dark:text-[#FF6A00]" : "text-gray-700 dark:text-foreground"}`}>{m} days</span>
-                    <span className="text-[10px] text-gray-500 dark:text-muted-foreground flex items-center gap-0.5">
-                      {reached && <Check className="w-3 h-3 text-[#E2725B] dark:text-[#FF6A00]" strokeWidth={3} />}+1 fetch
+                    <span className={`text-xs font-semibold ${reached ? "text-white" : "text-gray-700 dark:text-foreground"}`}>{m} days</span>
+                    <span className={`text-[10px] flex items-center gap-0.5 ${reached ? "text-white" : "text-gray-500 dark:text-muted-foreground"}`}>
+                      {reached && <Check className="w-3 h-3 text-white" strokeWidth={3} />}+1 fetch
                     </span>
                   </div>
                 );
               })}
             </div>
-            <p className="mt-3 text-xs text-center text-gray-500 dark:text-muted-foreground">
-              {data ? (
-                <>Fetches earned this month: <span className="font-semibold text-gray-900 dark:text-foreground">{earned} of {milestones.length}</span></>
-              ) : (
-                "Loading your check-ins…"
-              )}
-            </p>
+            <p className="mt-3 text-xs text-center text-gray-500 dark:text-muted-foreground">Non-Consecutive Check-ins</p>
           </div>
         </div>
       </div>

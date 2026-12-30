@@ -50,6 +50,8 @@ interface DashboardProps {
   onGuestCalendar?: () => void;
   /** A check-in that just reached a milestone: the celebration shows while set. */
   checkInReward?: CheckInResult | null;
+  /** The user tapped today in the calendar: records the check-in; resolves false when it failed. */
+  onCheckInToday?: () => Promise<boolean>;
   onCloseCheckInReward?: () => void;
 }
 
@@ -112,6 +114,7 @@ export function Dashboard({
   checkIn = null,
   onGuestCalendar,
   checkInReward = null,
+  onCheckInToday,
   onCloseCheckInReward,
 }: DashboardProps) {
   const [showBell, setShowBell] = useState(false);
@@ -450,8 +453,8 @@ export function Dashboard({
 
       </div>
 
-      {showCalendar && <CheckInCalendarDialog data={checkIn} onClose={() => setShowCalendar(false)} />}
-      {checkInReward && !showCalendar && <CheckInRewardDialog result={checkInReward} onClose={() => onCloseCheckInReward?.()} />}
+      {showCalendar && <CheckInCalendarDialog data={checkIn} onCheckInToday={onCheckInToday} onClose={() => setShowCalendar(false)} />}
+      {checkInReward && <CheckInRewardDialog result={checkInReward} onClose={() => onCloseCheckInReward?.()} />}
     </div>
   );
 }

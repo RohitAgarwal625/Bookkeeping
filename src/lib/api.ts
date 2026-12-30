@@ -160,6 +160,8 @@ export const usersApi = {
   /** Record today's visit ("YYYY-MM-DD" in the user's own time zone) and get this month's check-in calendar. */
   checkIn: (localDate: string) =>
     request<CheckInResult>(`/api/users/me/check-in`, { method: "POST", body: JSON.stringify({ localDate }) }),
+  getCheckIn: (localDate: string) =>
+    request<CheckInResult>(`/api/users/me/check-in?localDate=${encodeURIComponent(localDate)}`),
   /** The fetch packs on sale and the user's own purchases (newest first). */
   fetchPacks: () => request<FetchPacksResponse>(`/api/users/me/fetch-packs`),
   /**

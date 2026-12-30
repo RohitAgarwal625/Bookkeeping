@@ -133,6 +133,37 @@ export default async function run({ api, db }) {
       full.body.earnedThisMonth === 5 && full.body.nextMilestone === null, JSON.stringify(full.body));
   }
 
+  // GET: the month's calendar without checking in (the app shows it before the user taps today).
+  const getCal = (u, localDate) => call("GET", `/api/users/me/check-in?localDate=${encodeURIComponent(localDate)}`, { token: u.token });
+  const noAuthGet = await call("GET", `/api/users/me/check-in?localDate=${today}`);
+  check("GET no session -> 401", noAuthGet.status === 401, JSON.stringify(noAuthGet.body));
+  const gil = await user("gil");
+  const empty = await getCal(gil, today);
+  check("GET new user -> 200, days [], daysVisited 0, earnedNow 0, nothing stored",
+    empty.status === 200 && empty.body.days.length === 0 && empty.body.daysVisited === 0 && empty.body.earnedNow === 0 &&
+      empty.body.month === today.slice(0, 7) && empty.body.daysInMonth === daysInMonth &&
+      (await db.checkIn.count({ where: { userId: gil.id } })) === 0,
+    JSON.stringify(empty.body));
+  if (dom >= 7) {
+    await seed(gil, [dom - 6, dom - 5, dom - 4, dom - 3, dom - 2, dom - 1]);
+    const six = await getCal(gil, today);
+    check("GET after 6 seeded days -> daysVisited 6, today not added, streakFetches unchanged",
+      six.status === 200 && six.body.daysVisited === 6 && !six.body.days.includes(dom) && six.body.earnedNow === 0 &&
+        six.body.user.streakFetches === 0 && (await db.checkIn.count({ where: { userId: gil.id } })) === 6,
+      JSON.stringify(six.body));
+    const tap = await checkIn(gil, today);
+    check("then POST (tap today) -> 7th day earns 1", tap.status === 200 && tap.body.daysVisited === 7 && tap.body.earnedNow === 1, JSON.stringify(tap.body));
+    const afterTap = await getCal(gil, today);
+    check("GET after the tap -> today ticked, earnedNow 0, earnedThisMonth 1",
+      afterTap.body.days.includes(dom) && afterTap.body.earnedNow === 0 && afterTap.body.earnedThisMonth === 1, JSON.stringify(afterTap.body));
+  }
+  const getBad = await getCal(gil, "2026-1-5");
+  check("GET bad date format -> 400 VALIDATION_ERROR", getBad.status === 400 && getBad.body.error === "VALIDATION_ERROR", JSON.stringify(getBad.body));
+  const getMissing = await call("GET", "/api/users/me/check-in", { token: gil.token });
+  check("GET missing localDate -> 400", getMissing.status === 400, JSON.stringify(getMissing.body));
+  const getFuture = await getCal(gil, ymd(now + 2 * DAY_MS));
+  check("GET date 2 days ahead -> 400 INVALID_CHECK_IN_DATE", getFuture.status === 400 && getFuture.body.error === "INVALID_CHECK_IN_DATE", JSON.stringify(getFuture.body));
+
   // 30 days in a month (any month): 29 seeded, the 30th checked in, when today is day 30 or 31.
   // Otherwise the math above covers 30 -> 5.
   if (dom < 30) console.log(`    (30-day endpoint check needs day 30/31; covered by the milestone math)`);

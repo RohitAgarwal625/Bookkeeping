@@ -203,8 +203,9 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   // Stays until the first contact is saved (onboardingMessage moves on), not just until Add Contact is tapped.
   const pulseAddContact = onboardingMessage === "contact" && onboarding.contactSeen;
   const pulseAddTransaction = onboardingMessage === "transaction" && onboarding.transactionSeen;
-  // Daily check-in (calendar beside the bell): one visit per local day, recorded on open and when the
-  // app comes back to the front on a new day. A milestone reached shows the celebration on Home.
+  // Daily check-in (calendar beside the bell): the month's calendar is loaded on open, when the app
+  // comes back to the front and on a new day; the check-in itself happens only when the user taps
+  // today in the calendar. A milestone reached shows the celebration.
   const [checkIn, setCheckIn] = useState<CheckInResult | null>(null);
   const [checkInReward, setCheckInReward] = useState<CheckInResult | null>(null);
   const lastCheckInKey = useRef<string | null>(null);
@@ -216,13 +217,10 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
       const runKey = `${userId}|${today}`;
       if (lastCheckInKey.current === runKey) return;
       lastCheckInKey.current = runKey;
-      bk.checkIn(today)
-        .then((res) => {
-          setCheckIn(res);
-          if (res.earnedNow > 0) setCheckInReward(res);
-        })
+      bk.getCheckIn(today)
+        .then((res) => setCheckIn(res))
         .catch((err) => {
-          console.error("Daily check-in failed", err);
+          console.error("Loading the check-in calendar failed", err);
           lastCheckInKey.current = null;
         });
     };
@@ -239,6 +237,19 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
   useEffect(() => {
     if (!bk.isAuthenticated) { setCheckIn(null); setCheckInReward(null); }
   }, [bk.isAuthenticated]);
+  /** The user tapped today in the calendar: record the check-in. Resolves false when it failed. */
+  const handleCheckInToday = async (): Promise<boolean> => {
+    try {
+      const res = await bk.checkIn(localDateString());
+      setCheckIn(res);
+      if (res.earnedNow > 0) setCheckInReward(res);
+      return true;
+    } catch (err) {
+      console.error("Daily check-in failed", err);
+      toast.error("Couldn't check in. Please try again.");
+      return false;
+    }
+  };
 
   // Bell's wallet message tapped: Settings opens straight on Profile with the wallet editor open.
   const [openWalletSettings, setOpenWalletSettings] = useState(false);
@@ -1023,6 +1034,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
           pulseAddContact={pulseAddContact}
           pulseAddTransaction={pulseAddTransaction}
           checkIn={checkIn}
+          onCheckInToday={handleCheckInToday}
           onGuestCalendar={() => setShowGuestModal(true)}
           checkInReward={checkInReward}
           onCloseCheckInReward={() => setCheckInReward(null)}

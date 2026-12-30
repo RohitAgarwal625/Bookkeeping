@@ -210,11 +210,16 @@ export function useBookkeeping() {
     return res.user;
   }, []);
 
-  /** Daily check-in (Home calendar): records today's visit and returns this month's calendar. Throws on failure. */
+  /** Daily check-in (the user taps today in the Home calendar): records today and returns this month's calendar. Throws on failure. */
   const checkIn = useCallback(async (localDate: string) => {
     const res = await usersApi.checkIn(localDate);
     setUser(res.user);
     return res;
+  }, []);
+
+  /** This month's calendar without checking in (shown before the user taps today). Throws on failure. */
+  const getCheckIn = useCallback(async (localDate: string) => {
+    return usersApi.getCheckIn(localDate);
   }, []);
 
   /**
@@ -336,6 +341,7 @@ export function useBookkeeping() {
     importScannedTransactions,
     countAutomaticFetch,
     checkIn,
+    getCheckIn,
     refreshUser,
     loadFetchPacks,
     buyFetchPack,
