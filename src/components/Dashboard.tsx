@@ -347,17 +347,32 @@ export function Dashboard({
                   <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-[#F5EDE6] dark:bg-[#592C16]/30">
                     <Bell className="w-3.5 h-3.5 text-[#592C16] dark:text-[#C08552]" />
                   </div>
-                  <p className="flex-1 min-w-0 text-left text-gray-800 dark:text-foreground text-sm leading-snug">
+                  <div className="flex-1 min-w-0 text-left text-gray-800 dark:text-foreground text-sm leading-snug">
                     {dropdownOnboardingMessage === "wallet" ? (
                       <>
                         Start your <span className="text-gray-400 dark:text-muted-foreground" style={{ fontWeight: 700 }}>Bookkeeping</span> journey by entering your public key under <em>Settings &gt; Profile</em>.
                       </>
                     ) : dropdownOnboardingMessage === "contact" ? (
-                      "Your Pi Wallet address is set! Next, tap Add Contact on the Home screen to add your first counterparty to start recording & tracking transactions in your ledger."
+                      <>
+                        <span className="block">Bingo, your Pi Wallet address is set!</span>
+                        <span className="block mt-1.5">
+                          Next, tap <em className="underline">Add Contact</em>{" "}on the Home screen to add your first counterparty to start recording &amp; tracking transactions in your ledger.
+                        </span>
+                      </>
                     ) : (
-                      "Your first contact is saved! Now tap Add Transaction to record an entry, or Pay to send Pi, and your ledger starts tracking it."
+                      <>
+                        <span className="block">Voilà, your first contact is saved!</span>
+                        <span className="block mt-1.5">
+                          Now tap <em className="underline">Add Transaction</em>{" "}on the home screen to record &amp; track by choosing an option below:
+                        </span>
+                        <ul className="mt-1 pl-4 list-disc">
+                          <li>Log a transaction manually</li>
+                          <li>Fetch transactions automatically</li>
+                          <li>Send Pi directly via the <em className="underline">Pay</em>{" "}button</li>
+                        </ul>
+                      </>
                     )}
-                  </p>
+                  </div>
                 </div>
               )}
               {dropdownOnboardingMessage && (isGuest || notifications.length === 0) ? null : isGuest || notifications.length === 0 ? (
