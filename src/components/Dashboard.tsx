@@ -88,6 +88,9 @@ function readBellSeen(key: string | null): number {
   }
 }
 
+/** Guest bell opened once: its dot stays hidden. */
+const GUEST_BELL_READ_KEY = "bk_guest_bell_read";
+
 export function Dashboard({
   userName,
   piBalance,
@@ -123,7 +126,14 @@ export function Dashboard({
   const [showBell, setShowBell] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showCheckInLocked, setShowCheckInLocked] = useState(false);
-  const [bellRead, setBellRead] = useState(false);
+  // Guests: the bell's dot goes once they've opened it, and stays gone (kept in localStorage) when Home is opened again.
+  const [bellRead, setBellRead] = useState(() => {
+    try {
+      return localStorage.getItem(GUEST_BELL_READ_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   // First-steps message shown in the open dropdown, fixed for as long as it stays open.
   const [openedOnboardingMessage, setOpenedOnboardingMessage] = useState<OnboardingMessage>(null);
   const bellSeenKey = userId ? `bk_bell_seen_${userId}` : null;
@@ -229,6 +239,13 @@ export function Dashboard({
     setOpenedOnboardingMessage(opening ? onboardingMessage : null);
     if (opening && onboardingMessage) onOnboardingBellOpened?.(onboardingMessage);
     setBellRead(true);
+    if (isGuest) {
+      try {
+        localStorage.setItem(GUEST_BELL_READ_KEY, "1");
+      } catch {
+        // Storage blocked: the dot just clears for this visit.
+      }
+    }
     if (!isGuest && bellSeenKey) {
       const seen = Math.max(Date.now(), newestNotificationAt);
       setBellSeenAt(seen);
