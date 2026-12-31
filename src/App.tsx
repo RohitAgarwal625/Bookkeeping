@@ -720,6 +720,7 @@ function AppContent({ pullRefreshRef }: { pullRefreshRef: MutableRefObject<(() =
         <AddEntry
           onBack={handleBackToDashboard}
           userWalletAddress={bk.user?.walletPublicKey ?? ""}
+          onOpenSettings={!isGuest && bk.isAuthenticated ? () => handleNavigate("settings") : undefined}
           onSave={async (newTransaction, contactId, timestamp) => {
             if (!bk.isAuthenticated) return newTransaction;
             try {

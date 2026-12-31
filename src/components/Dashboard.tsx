@@ -347,7 +347,7 @@ export function Dashboard({
                   <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-[#F5EDE6] dark:bg-[#592C16]/30">
                     <Bell className="w-3.5 h-3.5 text-[#592C16] dark:text-[#C08552]" />
                   </div>
-                  <div className="flex-1 min-w-0 text-left text-gray-800 dark:text-foreground text-sm leading-snug">
+                  <div className={`flex-1 min-w-0 text-left text-sm leading-snug ${dropdownOnboardingMessage === "wallet" ? "text-gray-500 dark:text-muted-foreground font-medium" : "text-gray-800 dark:text-foreground"}`}>
                     {dropdownOnboardingMessage === "wallet" ? (
                       <>
                         Start your <span className="text-gray-400 dark:text-muted-foreground" style={{ fontWeight: 700 }}>Bookkeeping</span> journey by entering your public key under <em>Settings &gt; Profile</em>.

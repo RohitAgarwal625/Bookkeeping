@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, Search, X, CheckCircle, Info, BookOpen, Loader2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, ExternalLink, Search, X, CheckCircle, Info, BookOpen, Loader2, AlertTriangle, AlertCircle, Settings } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { Contact, getInitials, Transaction } from "../types";
@@ -96,9 +96,11 @@ interface AddEntryProps {
   contacts?: Contact[];
   /** The user's own Pi wallet address (User.walletPublicKey). Used to verify the entered transaction. */
   userWalletAddress?: string | null;
+  /** Opens Settings (to add the user's own wallet address). Set for signed-in users only. */
+  onOpenSettings?: () => void;
 }
 
-export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddress }: AddEntryProps) {
+export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddress, onOpenSettings }: AddEntryProps) {
   const savedCustomers = contacts ?? [];
   const [selectedCustomer, setSelectedCustomer] = useState<Contact | null>(null);
   const [customerQuery, setCustomerQuery] = useState("");
@@ -109,6 +111,12 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [txHash, setTxHash] = useState("");
+  // A contact is picked but the user hasn't saved their own wallet address: the Transaction ID can't be
+  // verified, so the field is locked and the "add your wallet" box shows below the contact.
+  const walletMissing = !!onOpenSettings && !!selectedCustomer && !(userWalletAddress || "").trim();
+  useEffect(() => {
+    if (walletMissing) setTxHash("");
+  }, [walletMissing]);
   const [note, setNote] = useState("");
   // The memo shown came from the blockchain (not typed): cleared when the transaction ID changes.
   const noteFromChain = useRef(false);
@@ -566,6 +574,26 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
             </div>
           </div>
 
+          {walletMissing && (
+            // Same box as the Automatic screen when the user's wallet address is missing.
+            <div className="mb-4 bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border rounded-2xl p-4">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-[#592C16] dark:text-[#EFC8AC] flex-shrink-0" />
+                <p className="text-xs text-gray-600 dark:text-muted-foreground">
+                  Kindly add your own Pi wallet address to start your journey on this dApp. (Settings → Profile)
+                </p>
+              </div>
+              <button
+                onClick={onOpenSettings}
+                className="w-full mt-3 h-12 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2"
+                style={{ background: "linear-gradient(to right, #592C16, #8A532B)" }}
+              >
+                Open Settings
+                <Settings className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           {/* 2. View Pi Transactions button */}
           <button
             onClick={handlePiTransactions}
@@ -622,7 +650,8 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
                   }
                 }}
                 placeholder="Example: abc123xyz..."
-                className="w-full px-4 py-3 bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-[#592C16] dark:focus:ring-[#8A532B] focus:border-transparent transition-all font-mono text-sm"
+                disabled={walletMissing}
+                className="w-full px-4 py-3 disabled:opacity-50 disabled:cursor-not-allowed bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-[#592C16] dark:focus:ring-[#8A532B] focus:border-transparent transition-all font-mono text-sm"
               />
             </div>
             {txVerify.status === "idle" && txHash.trim() && !selectedCustomer && (
