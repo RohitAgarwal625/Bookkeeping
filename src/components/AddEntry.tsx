@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, Search, X, CheckCircle, Info, BookOpen, Loader2, AlertTriangle, AlertCircle, Settings } from "lucide-react";
+import { ArrowLeft, ExternalLink, Search, X, CheckCircle, Info, BookOpen, Loader2, AlertTriangle, AlertCircle, Settings, Lock } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { Contact, getInitials, Transaction } from "../types";
@@ -651,8 +651,11 @@ export function AddEntry({ onBack, onSuccess, onSave, contacts, userWalletAddres
                 }}
                 placeholder="Example: abc123xyz..."
                 disabled={walletMissing}
-                className="w-full px-4 py-3 disabled:opacity-50 disabled:cursor-not-allowed bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-[#592C16] dark:focus:ring-[#8A532B] focus:border-transparent transition-all font-mono text-sm"
+                className="w-full px-4 py-3 disabled:pr-10 disabled:opacity-50 disabled:cursor-not-allowed bg-gray-50 dark:bg-secondary border border-gray-200 dark:border-border text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-[#592C16] dark:focus:ring-[#8A532B] focus:border-transparent transition-all font-mono text-sm"
               />
+              {walletMissing && (
+                <Lock aria-label="Locked until your wallet address is added" className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-muted-foreground pointer-events-none" />
+              )}
             </div>
             {txVerify.status === "idle" && txHash.trim() && !selectedCustomer && (
               <p className="mt-2 text-xs text-gray-500 dark:text-muted-foreground">
